@@ -1,53 +1,45 @@
 const translations = {
-    RU: {
-        title: "Промо Afro-Latino Carnaval",
-        subTitle: "Добавьте рамку мероприятия на ваше фото или видео за пару секунд!",
-        upload: "Выбрать файл (Видео или Фото)",
-        insTitle: "⚙️ Инструкция по настройке:",
-        insList: [
-            "Используйте ползунки ниже, чтобы идеально подогнать ваш файл под рамку.",
-            "Вы можете отдалить/приблизить изображение и сместить его во все стороны.",
-            "Экспорт в MP4 происходит мгновенно и без задержек."
-        ],
-        zoom: "Масштаб",
-        labelX: "Смещение по горизонтали (X)",
-        labelY: "Смещение по вертикали (Y)",
-        btnDownload: "Скачать готовый файл",
-        statusLoading: "Загрузка файла...",
-        statusReady: "Отрегулируйте размер и положение файла ниже перед скачиванием.",
-        statusGenImg: "Создание изображения...",
-        statusDoneImg: "Изображение успешно скачано!",
-        statusGenVid: "Идет мгновенное сохранение в MP4... Пожалуйста, подождите.",
-        statusDoneVid: "MP4 видео успешно скачано и готово к публикации!",
-        shareTitle: "📢 Поделиться в соцсетях:",
-        whatsappMsg: "Персонализируй свое видео/фото в тематике карнавала 🎉"
-    },
     EN: {
-        title: "Promo Afro-Latino Carnaval",
-        subTitle: "Add the event frame to your photo or video in just a few seconds!",
-        upload: "Choose File (Video or Photo)",
-        insTitle: "⚙️ Setup Instructions:",
-        insList: [
-            "Use the sliders below to perfectly fit your file under the frame.",
-            "You can zoom in/out and shift the position horizontally or vertically.",
-            "Export to MP4 happens instantly without delays."
-        ],
+        title: "Christmas & New Year wishes",
+        subTitle: "Add a festive frame to your photo or video.",
+        upload: "Choose a photo or video",
+        insTitle: "Adjust your framing",
+        insList: ["Fit your media under the frame.", "Zoom and reposition your photo or video.", "Save your finished festive creation."],
         zoom: "Zoom",
-        labelX: "Horizontal Position (X)",
-        labelY: "Vertical Position (Y)",
-        btnDownload: "Download customized file",
-        statusLoading: "Loading your file...",
-        statusReady: "Adjust the size and position below before downloading.",
-        statusGenImg: "Generating image...",
-        statusDoneImg: "Image downloaded successfully!",
-        statusGenVid: "Saving MP4 video instantly... Please wait.",
-        statusDoneVid: "MP4 Video downloaded successfully and ready to post!",
-        shareTitle: "📢 Share on Socials:",
-        whatsappMsg: "Customize your video/photo with the carnival theme 🎉"
+        labelX: "Horizontal position (X)",
+        labelY: "Vertical position (Y)",
+        btnDownload: "Save my creation",
+        statusLoading: "Loading your media…",
+        statusReady: "Adjust the framing before saving.",
+        statusGenImg: "Creating image…",
+        statusDoneImg: "Image created successfully!",
+        statusGenVid: "Creating video… Please wait.",
+        statusDoneVid: "Video created and ready to share!",
+        shareTitle: "Your creation is ready to share",
+        whatsappMsg: "My Christmas and New Year wishes ✨"
+    },
+    FR: {
+        title: "Vos vœux de Noël et du Nouvel An",
+        subTitle: "Ajoutez un cadre festif à votre photo ou vidéo.",
+        upload: "Choisir une photo ou vidéo",
+        insTitle: "Ajustez votre cadrage",
+        insList: ["Ajustez votre média sous le cadre.", "Zoomez et déplacez votre photo ou vidéo.", "Sauvegardez votre création festive."],
+        zoom: "Zoom",
+        labelX: "Position horizontale (X)",
+        labelY: "Position verticale (Y)",
+        btnDownload: "Sauvegarder ma création",
+        statusLoading: "Chargement de votre média…",
+        statusReady: "Ajustez le cadrage avant de sauvegarder.",
+        statusGenImg: "Création de l’image…",
+        statusDoneImg: "Image créée avec succès !",
+        statusGenVid: "Création de la vidéo… Veuillez patienter.",
+        statusDoneVid: "Vidéo créée et prête à partager !",
+        shareTitle: "Votre création est prête à être partagée",
+        whatsappMsg: "Mes vœux de Noël et du Nouvel An ✨"
     }
 };
 
-let currentLang = 'RU';
+let currentLang = 'FR';
 const mediaInput = document.getElementById('mediaInput');
 const previewBox = document.getElementById('previewBox');
 const controlsBox = document.getElementById('controlsBox');
@@ -68,7 +60,8 @@ let overlayImage = new Image();
 userVideo.crossOrigin = "anonymous";
 userImage.crossOrigin = "anonymous";
 overlayImage.crossOrigin = "anonymous";
-overlayImage.src = 'decor-flyer.png'; 
+const editorRoot = document.getElementById('media-editor');
+overlayImage.src = editorRoot?.dataset.overlayUrl || '/frames/winter-wishes.svg';
 
 let currentMediaType = null, mediaLoaded = false, isProcessing = false;
 
@@ -98,7 +91,7 @@ function switchLang(lang) {
     if(mediaLoaded && !isProcessing) statusText.innerText = translations[lang].statusReady;
 }
 
-switchLang('RU');
+switchLang('FR');
 
 [zoomRange, posXRange, posYRange].forEach(input => {
     input.addEventListener('input', () => {
@@ -161,6 +154,12 @@ function drawFrame() {
 }
 
 downloadBtn.addEventListener('click', async function() {
+    const activeEditor = document.getElementById('media-editor');
+    if (activeEditor && activeEditor.dataset.requireLead === 'true' && !window.decorAddLeadRegistered) {
+        window.dispatchEvent(new CustomEvent('decoradd:lead-required'));
+        return;
+    }
+
     if (isProcessing) return;
     if (currentMediaType === 'image') {
         statusText.innerText = translations[currentLang].statusGenImg;
@@ -188,10 +187,10 @@ downloadBtn.addEventListener('click', async function() {
         let chunks = [];
         let options = { mimeType: 'video/mp4;codecs=avc1.42E01F,mp4a.40.2' };
         
-        if (!MediaRecorder.isTypeSupported(options)) options = { mimeType: 'video/mp4;codecs=h264' };
-        if (!MediaRecorder.isTypeSupported(options)) options = { mimeType: 'video/mp4' };
-        if (!MediaRecorder.isTypeSupported(options)) options = { mimeType: 'video/webm;codecs=h264' };
-        if (!MediaRecorder.isTypeSupported(options)) options = { mimeType: 'video/webm' };
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/mp4;codecs=h264' };
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/mp4' };
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/webm;codecs=h264' };
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/webm' };
 
         const mr = new MediaRecorder(stream, options);
         mr.ondataavailable = function(e) { if (e.data.size > 0) chunks.push(e.data); };
@@ -199,10 +198,10 @@ downloadBtn.addEventListener('click', async function() {
         mr.onstop = function() {
             userVideo.ontimeupdate = null; 
             
-            const blobData = new Blob(chunks, { type: 'video/mp4' });
+            const blobData = new Blob(chunks, { type: mr.mimeType });
             const a = document.createElement('a'); 
             a.href = URL.createObjectURL(blobData);
-            a.download = 'promo.mp4'; 
+            a.download = `wishes.${mr.mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             
             statusText.innerText = translations[currentLang].statusDoneVid;
@@ -225,8 +224,10 @@ function shareWhatsApp() {
 }
 
 function shareInstagram() { 
-    if (currentLang === 'RU') { 
-        alert("Видео сохранено в вашу галерею! Откройте Instagram и выберите его для публикации в Сторис или Reels ✨"); } 
-        else { 
-            alert("Video saved to your gallery! Open Instagram and select it to publish as a Story or Reel ✨"); } 
-            window.open('instagram.com', '_blank'); }
+    if (currentLang === 'FR') {
+        alert("Votre vidéo est enregistrée. Ouvrez Instagram pour la publier en story ou en reel ✨");
+    } else {
+        alert("Video saved to your gallery! Open Instagram and select it to publish as a Story or Reel ✨");
+    }
+    window.open('https://www.instagram.com/', '_blank');
+}

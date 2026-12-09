@@ -1,117 +1,42 @@
-# Decor-add
+# DecorAdd
 
-Application web de création de visuels promo pour l’événement Afro-Latino Carnaval. Elle permet de charger une photo ou une vidéo, d’ajuster le cadrage avec un zoom et des décalages, puis de télécharger le résultat final avec une surcouche graphique.
+DecorAdd est une plateforme bilingue français/anglais pour créer et partager des vœux de Noël et du Nouvel An. Les participants choisissent un cadre, ajustent une photo ou une vidéo, donnent leur consentement, puis sauvegardent leur création dans leur espace cloud. Les créations consenties apparaissent sur le mur public.
 
-## Démarrage Next.js
+## Démarrage
 
-Le projet inclut maintenant une base Next.js 14 App Router avec TypeScript, Tailwind CSS et Prisma pour PostgreSQL/Neon. Installez les dépendances avec `npm install`, définissez `DATABASE_URL` dans votre environnement, puis lancez `npx prisma generate` et `npm run dev`.
+1. Copier `.env.example` vers `.env` et renseigner les identifiants Neon, les secrets de session et les clés du bucket Cloudflare R2.
+2. Installer les dépendances avec `npm install`.
+3. Initialiser le schéma avec `npx prisma migrate deploy`, générer le client avec `npx prisma generate`, puis charger les cadres par défaut avec `npm run db:seed`.
+4. Lancer `npm run dev`.
 
-L’éditeur existant est conservé dans `script.js` et servi depuis `public/` avec sa feuille de style et son image. Les fichiers statiques historiques restent également disponibles à la racine.
+Ne commitez jamais `.env`. Utilisez des secrets aléatoires distincts d’au moins 32 caractères pour `ADMIN_SESSION_SECRET` et `SESSION_SECRET`.
 
-## ✨ Fonctionnalités
+## Stockage Cloudflare R2
 
-- Upload d’une image ou d’une vidéo
-- Aperçu en direct dans un canvas
-- Ajustement du zoom, du décalage X et Y
-- Ajout d’une couche visuelle de promo / flyer
-- Téléchargement du résultat final :
-  - image JPG pour les photos
-  - vidéo MP4 pour les vidéos
-- Support de la langue française et anglaise
-- Déploiement prêt pour Vercel
+L’application envoie les médias directement vers R2 via des URL pré-signées. Le serveur n’a pas à recevoir les fichiers dans les fonctions Vercel; les créations sont limitées à 50 Mo par participant. L’administration accepte des cadres PNG transparents de 10 Mo maximum.
 
-## 🧩 Stack technique
+Créez un bucket R2 privé et une clé API limitée à ce bucket. Configurez la politique CORS du bucket avec l’origine exacte de l’application (développement et production), les méthodes `GET`, `HEAD` et `PUT`, et les en-têtes autorisés `*`. Les requêtes directes vers R2 sont nécessaires pour l’upload et le partage mobile. Les URL de consultation sont signées et de courte durée.
 
-- HTML5
-- CSS3
-- JavaScript vanilla
-- Canvas 2D
-- FFmpeg WebAssembly pour la conversion vidéo
-- MediaRecorder pour l’export vidéo
+## Sessions et récupération
 
-## 📁 Structure du projet
+Le consentement et les coordonnées sont enregistrés avant la première création. La session du participant est stockée dans un cookie HttpOnly signé. La récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
 
-```text
-Decor-add/
-├── app/                # Routes et styles globaux Next.js
-├── prisma/schema.prisma # Modèles Neon/PostgreSQL
-├── public/             # Ressources utilisées par l’éditeur Next.js
-├── next.config.mjs     # Headers COOP/COEP
-├── package.json        # Scripts et dépendances
-├── index.html          # Structure de la page
-├── style.css           # Styles de l’interface
-├── script.js           # Logique de chargement, rendu et export
-├── decor-flyer.png     # Overlay visuel principal
-├── vercel.json         # Configuration Vercel (headers COOP/COEP)
-├── README.md           # Documentation du projet
-└── .gitignore          # À ajouter selon votre besoin
-```
+- Email : configurer `RESEND_API_KEY` et `RECOVERY_EMAIL_FROM`.
+- SMS : configurer `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_FROM_NUMBER`.
 
-## ▶️ Lancer le projet localement
+L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, l’export CSV, la modération et l’ajout/activation des cadres PNG.
 
-### Option 1 : ouvrir directement le fichier
+## Parcours
 
-Vous pouvez simplement ouvrir `index.html` dans votre navigateur.
+- `/` : galerie de cadres, création, aperçu des derniers médias publics.
+- `/editor/[templateId]` : éditeur Canvas 2D et capture du consentement.
+- `/creation/[id]` : téléchargement et partage natif (si disponible), avec liens de secours.
+- `/feed` : mur public trié du plus récent au plus ancien.
+- `/mes-creations` : médias privés, jauge de stockage, suppression et récupération sécurisée.
+- `/admin` : tableau de bord privé et gestion des cadres.
 
-### Option 2 : servir le projet via un serveur local
+Les cadres festifs par défaut sont des SVG transparents originaux; l’administrateur peut ajouter ses propres PNG via le dashboard. `MediaRecorder` capture la vidéo dans le navigateur, puis FFmpeg.wasm la convertit en MP4 lorsque le navigateur produit du WebM. Le cœur FFmpeg est copié dans `public/ffmpeg` par les commandes `npm run dev` et `npm run build`.
 
-Depuis le dossier du projet :
+## Validation et déploiement
 
-```bash
-python -m http.server 8000
-```
-
-Puis ouvrez :
-
-```text
-http://localhost:8000
-```
-
-> Il est recommandé d’utiliser un serveur local plutôt qu’un simple fichier, surtout pour le traitement vidéo et les contraintes de sécurité du navigateur.
-
-## 🌐 Déploiement sur Vercel
-
-Le projet est prévu pour être déployé sur Vercel.
-
-### Étapes
-
-1. Connectez le dépôt GitHub à Vercel
-2. Importez le dossier du projet
-3. Vérifiez que la configuration de build est vide / par défaut
-4. Publiez le site
-
-La configuration de Vercel est déjà présente dans `vercel.json` pour activer les en-têtes requis par FFmpeg WebAssembly :
-
-`next.config.mjs` configure les mêmes headers pour l’application Next.js.
-
-```json
-{
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
-        { "key": "Cross-Origin-Embedder-Policy", "value": "require-corp" }
-      ]
-    }
-  ]
-}
-```
-
-## 🛠️ Utilisation
-
-1. Sélectionnez une image ou une vidéo
-2. Ajustez le zoom et le positionnement
-3. Vérifiez le rendu dans le prévisualiseur
-4. Cliquez sur le bouton de téléchargement
-5. Le fichier est exporté selon le type sélectionné
-
-## ⚠️ Remarques importantes
-
-- Le traitement vidéo dépend du support navigateur pour `MediaRecorder` et FFmpeg WebAssembly
-- L’export MP4 peut prendre quelques secondes selon la taille du fichier
-- La qualité du rendu dépend de la taille d’origine du média et de la configuration du navigateur
-
-## 📌 À retenir
-
-Ce projet sert à générer rapidement des visuels promo personnalisés en rajoutant un cadre/overlay sur des contenus photo ou vidéo, avec un export directement utilisable pour les réseaux sociaux.
+Avant le déploiement, appliquer les migrations, charger les cadres, renseigner les variables Vercel et configurer le CORS R2 pour les origines de production. Vérifier ensuite `/`, l’upload direct, la sauvegarde, le mur public et le dashboard.

@@ -1,0 +1,54 @@
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/app/lib/prisma";
+import { featuredTemplates } from "@/app/lib/templates";
+
+export async function findActiveTemplate(id: string) {
+  let record;
+  try {
+    record = await prisma.template.findFirst({
+      where: { OR: [{ id }, { slug: id }] },
+      select: { id: true, slug: true, title: true, category: true, description: true, overlayUrl: true, isActive: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === "P2021" || error.code === "P2022")
+    ) {
+      const fallback = featuredTemplates.find((template) => template.id === id || template.slug === id);
+      return fallback
+        ? { ...fallback, setupWarning: "La base doit être migrée avant de pouvoir enregistrer des créations." }
+        : null;
+    }
+    throw error;
+  }
+
+  if (record) return record.isActive ? { ...record, image: record.overlayUrl } : null;
+  return featuredTemplates.find((template) => template.id === id || template.slug === id) ?? null;
+}
+
+export async function ensureTemplateRecord(id: string) {
+  const existing = await prisma.template.findFirst({ where: { OR: [{ id }, { slug: id }] } });
+  if (existing) return existing.isActive ? existing : null;
+
+  const fallback = featuredTemplates.find((template) => template.id === id || template.slug === id);
+  if (!fallback) return null;
+
+  return prisma.template.upsert({
+    where: { slug: fallback.slug },
+    update: {
+      title: fallback.title,
+      category: fallback.category,
+      description: fallback.description,
+      overlayUrl: fallback.overlayUrl,
+      isActive: true,
+    },
+    create: {
+      slug: fallback.slug,
+      title: fallback.title,
+      category: fallback.category,
+      description: fallback.description,
+      overlayUrl: fallback.overlayUrl,
+      isActive: true,
+    },
+  });
+}

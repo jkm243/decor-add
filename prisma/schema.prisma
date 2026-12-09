@@ -17,17 +17,23 @@ model User {
   storageUsed  Int        @default(0)
   storageLimit Int        @default(52428800)
   creations    Creation[]
+  loginCodes   LoginCode[]
   createdAt    DateTime   @default(now())
 }
 
 model Template {
-  id         String     @id @default(cuid())
-  title      String
-  category   String
-  overlayUrl String
-  isActive   Boolean    @default(true)
-  creations  Creation[]
-  createdAt  DateTime   @default(now())
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  category    String
+  description String     @default("")
+  overlayUrl  String
+  objectKey   String?    @unique
+  isActive    Boolean    @default(true)
+  creations   Creation[]
+  createdAt   DateTime   @default(now())
+
+  @@index([isActive, createdAt])
 }
 
 model Creation {
@@ -37,12 +43,29 @@ model Creation {
   templateId    String
   template      Template  @relation(fields: [templateId], references: [id])
   mediaUrl      String
+  objectKey     String?   @unique
   mediaType     MediaType
   fileSize      Int
   isPublic      Boolean   @default(true)
-  downloadCount Int       @default(1)
+  downloadCount Int       @default(0)
   shareCount    Int       @default(0)
   createdAt     DateTime  @default(now())
+
+  @@index([isPublic, createdAt])
+  @@index([userId, createdAt])
+}
+
+model LoginCode {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 enum Role {

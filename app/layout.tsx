@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Script from "next/script";
-import "../style.css";
+import { LanguageProvider } from "@/app/components/LanguageProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Afro-Latino Carnaval — Создай свое промо-видео",
+  title: "DecorAdd — Vos vœux de Noël et du Nouvel An",
   description:
-    "Персонализируйте фото или видео в стиле Afro-Latino Carnaval.",
+    "Personnalisez et partagez vos photos et vidéos avec les cadres festifs de la campagne.",
 };
 
 export default function RootLayout({
@@ -15,10 +14,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru">
+    <html lang="fr">
       <body>
-        {children}
-        <Script src="/script.js" strategy="afterInteractive" />
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );

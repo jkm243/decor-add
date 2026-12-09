@@ -1,0 +1,112 @@
+import { Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { prisma } from "@/app/lib/prisma";
+import {
+  createUserSessionToken,
+  getCurrentUserId,
+  sessionSecretConfigured,
+  USER_SESSION_COOKIE,
+  USER_SESSION_TTL_SECONDS,
+} from "@/app/lib/user-session";
+
+type LeadPayload = {
+  email?: unknown;
+  phone?: unknown;
+  consentGiven?: unknown;
+};
+
+function normalizedEmail(value: unknown) {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return value.trim().toLowerCase();
+}
+
+function normalizedPhone(value: unknown) {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return value.trim().replace(/[().\s-]/g, "");
+}
+
+export async function POST(request: Request) {
+  let payload: LeadPayload;
+  try {
+    payload = (await request.json()) as LeadPayload;
+  } catch {
+    return NextResponse.json({ error: "Corps de requête JSON invalide." }, { status: 400 });
+  }
+
+  const email = normalizedEmail(payload.email);
+  const phone = normalizedPhone(payload.phone);
+
+  if (!email && !phone) {
+    return NextResponse.json({ error: "Saisissez un email ou un numéro de téléphone." }, { status: 400 });
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Adresse email invalide." }, { status: 400 });
+  }
+  if (phone && !/^\+?[1-9]\d{6,14}$/.test(phone)) {
+    return NextResponse.json(
+      { error: "Numéro de téléphone invalide. Utilisez le format international." },
+      { status: 400 },
+    );
+  }
+  if (payload.consentGiven !== true) {
+    return NextResponse.json(
+      { error: "Votre accord à la campagne est nécessaire pour continuer." },
+      { status: 400 },
+    );
+  }
+  if (!sessionSecretConfigured()) {
+    return NextResponse.json({ error: "La session utilisateur n’est pas configurée." }, { status: 503 });
+  }
+
+  const sessionUserId = await getCurrentUserId();
+  const [emailMatch, phoneMatch] = await Promise.all([
+    email ? prisma.user.findUnique({ where: { email }, select: { id: true } }) : null,
+    phone ? prisma.user.findUnique({ where: { phone }, select: { id: true } }) : null,
+  ]);
+  if (emailMatch && phoneMatch && emailMatch.id !== phoneMatch.id) {
+    return NextResponse.json(
+      { error: "Cet email et ce téléphone appartiennent à deux profils différents." },
+      { status: 409 },
+    );
+  }
+
+  const matchedUserId = emailMatch?.id ?? phoneMatch?.id;
+  if (matchedUserId && matchedUserId !== sessionUserId) {
+    return NextResponse.json(
+      { error: "Ce contact est déjà associé à un autre compte. Connectez-vous depuis votre session habituelle." },
+      { status: 409 },
+    );
+  }
+
+  let user;
+  try {
+    user = sessionUserId
+      ? await prisma.user.update({
+          where: { id: sessionUserId },
+          data: { email, phone, consentGiven: true, consentDate: new Date() },
+          select: { id: true },
+        })
+      : await prisma.user.create({
+          data: { email, phone, consentGiven: true, consentDate: new Date() },
+          select: { id: true },
+        });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return NextResponse.json({ error: "Session expirée. Actualisez la page puis réessayez." }, { status: 401 });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json({ error: "Ce contact est déjà associé à un autre compte." }, { status: 409 });
+    }
+    throw error;
+  }
+
+  const response = NextResponse.json({ success: true });
+  response.cookies.set(USER_SESSION_COOKIE, createUserSessionToken(user.id), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: USER_SESSION_TTL_SECONDS,
+  });
+  return response;
+}
