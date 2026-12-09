@@ -2,6 +2,12 @@
 
 Application web de création de visuels promo pour l’événement Afro-Latino Carnaval. Elle permet de charger une photo ou une vidéo, d’ajuster le cadrage avec un zoom et des décalages, puis de télécharger le résultat final avec une surcouche graphique.
 
+## Démarrage Next.js
+
+Le projet inclut maintenant une base Next.js 14 App Router avec TypeScript, Tailwind CSS et Prisma pour PostgreSQL/Neon. Installez les dépendances avec `npm install`, définissez `DATABASE_URL` dans votre environnement, puis lancez `npx prisma generate` et `npm run dev`.
+
+L’éditeur existant est conservé dans `script.js` et servi depuis `public/` avec sa feuille de style et son image. Les fichiers statiques historiques restent également disponibles à la racine.
+
 ## ✨ Fonctionnalités
 
 - Upload d’une image ou d’une vidéo
@@ -27,6 +33,11 @@ Application web de création de visuels promo pour l’événement Afro-Latino C
 
 ```text
 Decor-add/
+├── app/                # Routes et styles globaux Next.js
+├── prisma/schema.prisma # Modèles Neon/PostgreSQL
+├── public/             # Ressources utilisées par l’éditeur Next.js
+├── next.config.mjs     # Headers COOP/COEP
+├── package.json        # Scripts et dépendances
 ├── index.html          # Structure de la page
 ├── style.css           # Styles de l’interface
 ├── script.js           # Logique de chargement, rendu et export
@@ -70,6 +81,8 @@ Le projet est prévu pour être déployé sur Vercel.
 4. Publiez le site
 
 La configuration de Vercel est déjà présente dans `vercel.json` pour activer les en-têtes requis par FFmpeg WebAssembly :
+
+`next.config.mjs` configure les mêmes headers pour l’application Next.js.
 
 ```json
 {

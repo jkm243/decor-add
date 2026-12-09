@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String?    @unique
+  phone        String?    @unique
+  consentGiven Boolean    @default(false)
+  consentDate  DateTime?
+  role         Role       @default(USER)
+  storageUsed  Int        @default(0)
+  storageLimit Int        @default(52428800)
+  creations    Creation[]
+  createdAt    DateTime   @default(now())
+}
+
+model Template {
+  id         String     @id @default(cuid())
+  title      String
+  category   String
+  overlayUrl String
+  isActive   Boolean    @default(true)
+  creations  Creation[]
+  createdAt  DateTime   @default(now())
+}
+
+model Creation {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId    String
+  template      Template  @relation(fields: [templateId], references: [id])
+  mediaUrl      String
+  mediaType     MediaType
+  fileSize      Int
+  isPublic      Boolean   @default(true)
+  downloadCount Int       @default(1)
+  shareCount    Int       @default(0)
+  createdAt     DateTime  @default(now())
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
