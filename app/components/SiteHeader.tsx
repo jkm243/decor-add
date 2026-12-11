@@ -9,16 +9,18 @@ export default function SiteHeader({ active }: { active?: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const links = language === "FR"
     ? [
-        { href: "/#templates", label: "Galerie", key: "gallery" },
+        { href: "/galerie", label: "Galerie", key: "gallery" },
         { href: "/feed", label: "Le mur", key: "feed" },
         { href: "/mes-creations", label: "Mes créations", key: "creations" },
         { href: "/archives", label: "Archives", key: "archives" },
+        { href: "/contact", label: "Contact", key: "contact" },
       ]
     : [
-        { href: "/#templates", label: "Gallery", key: "gallery" },
+        { href: "/galerie", label: "Gallery", key: "gallery" },
         { href: "/feed", label: "Community", key: "feed" },
         { href: "/mes-creations", label: "My creations", key: "creations" },
         { href: "/archives", label: "Archives", key: "archives" },
+        { href: "/contact", label: "Contact", key: "contact" },
       ];
 
   return (

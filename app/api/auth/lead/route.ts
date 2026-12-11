@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { prisma } from "@/app/lib/prisma";
 import {
   createUserSessionToken,
@@ -12,17 +13,12 @@ import {
 type LeadPayload = {
   email?: unknown;
   phone?: unknown;
+  countryCode?: unknown;
   consentGiven?: unknown;
 };
 
-function normalizedEmail(value: unknown) {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  return value.trim().toLowerCase();
-}
-
-function normalizedPhone(value: unknown) {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  return value.trim().replace(/[().\s-]/g, "");
+function trimmed(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 export async function POST(request: Request) {
@@ -33,21 +29,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Corps de requête JSON invalide." }, { status: 400 });
   }
 
-  const email = normalizedEmail(payload.email);
-  const phone = normalizedPhone(payload.phone);
+  const rawEmail = trimmed(payload.email);
+  const rawPhone = trimmed(payload.phone);
 
-  if (!email && !phone) {
+  if (!rawEmail && !rawPhone) {
     return NextResponse.json({ error: "Saisissez un email ou un numéro de téléphone." }, { status: 400 });
   }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "Adresse email invalide." }, { status: 400 });
+
+  let email: string | null = null;
+  let phone: string | null = null;
+
+  if (rawEmail) {
+    const emailResult = validateEmail(rawEmail);
+    if (!emailResult.valid) {
+      return NextResponse.json({ error: emailResult.message ?? "Adresse email invalide." }, { status: 400 });
+    }
+    email = emailResult.value;
   }
-  if (phone && !/^\+?[1-9]\d{6,14}$/.test(phone)) {
-    return NextResponse.json(
-      { error: "Numéro de téléphone invalide. Utilisez le format international." },
-      { status: 400 },
-    );
+
+  if (rawPhone) {
+    const phoneResult = normalizePhoneInput({ countryCode: payload.countryCode, phone: rawPhone });
+    if (!phoneResult.valid) {
+      return NextResponse.json({ error: phoneResult.message ?? "Numéro de téléphone invalide." }, { status: 400 });
+    }
+    phone = phoneResult.value;
   }
+
   if (payload.consentGiven !== true) {
     return NextResponse.json(
       { error: "Votre accord à la campagne est nécessaire pour continuer." },

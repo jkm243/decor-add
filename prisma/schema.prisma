@@ -56,6 +56,20 @@ model Creation {
   @@index([userId, createdAt])
 }
 
+model ContactMessage {
+  id        String        @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  subject   String
+  message   String
+  status    MessageStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  handledAt DateTime?
+
+  @@index([status, createdAt])
+}
+
 model LoginCode {
   id        String   @id @default(cuid())
   userId    String
@@ -77,4 +91,10 @@ enum Role {
 enum MediaType {
   IMAGE
   VIDEO
+}
+
+enum MessageStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
 }

@@ -3,12 +3,15 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import { EmailField, PhoneField } from "@/app/components/ContactFields";
+import { DEFAULT_COUNTRY, validateEmail, validatePhone } from "@/app/lib/contact-validation";
 
 export default function RecoveryForm() {
   const { language } = useLanguage();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
   const [code, setCode] = useState("");
   const [requested, setRequested] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,12 +22,26 @@ export default function RecoveryForm() {
     event.preventDefault();
     setError("");
     setMessage("");
+    const emailCheck = email ? validateEmail(email, language) : null;
+    const phoneCheck = phone ? validatePhone(phoneCountry, phone, language) : null;
+    if (!emailCheck && !phoneCheck) {
+      setError(language === "FR" ? "Renseignez un email ou un téléphone." : "Enter an email or a phone number.");
+      return;
+    }
+    if (emailCheck && !emailCheck.valid) {
+      setError(emailCheck.message ?? "");
+      return;
+    }
+    if (phoneCheck && !phoneCheck.valid) {
+      setError(phoneCheck.message ?? "");
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/auth/recovery/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone }),
+        body: JSON.stringify({ email, phone, countryCode: phoneCountry }),
       });
       const result = (await response.json()) as { message?: string; error?: string };
       if (!response.ok) throw new Error(result.error ?? (language === "FR" ? "Impossible d’envoyer le code." : "Could not send the code."));
@@ -45,7 +62,7 @@ export default function RecoveryForm() {
       const response = await fetch("/api/auth/recovery/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone, code }),
+        body: JSON.stringify({ email, phone, countryCode: phoneCountry, code }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? (language === "FR" ? "Code invalide." : "Invalid code."));
@@ -65,16 +82,27 @@ export default function RecoveryForm() {
       <form className="lead-form" onSubmit={requested ? verifyCode : requestCode}>
         {!requested ? (
           <>
-            <label htmlFor="recovery-email">Email</label>
-            <input id="recovery-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-            <label htmlFor="recovery-phone">{language === "FR" ? "ou téléphone" : "or phone"}</label>
-            <input id="recovery-phone" type="tel" autoComplete="tel" placeholder="+33 6 12 34 56 78" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            <EmailField label="Email" value={email} onChange={setEmail} language={language} optionalLabel={language === "FR" ? "ou téléphone" : "or phone"} />
+            <PhoneField
+              label={language === "FR" ? "Téléphone" : "Phone"}
+              countryCode={phoneCountry}
+              national={phone}
+              onCountryChange={setPhoneCountry}
+              onNationalChange={setPhone}
+              language={language}
+              optionalLabel={language === "FR" ? "ou email" : "or email"}
+            />
           </>
         ) : (
           <>
             <p className="recovery-message">{message}</p>
-            <label htmlFor="recovery-code">{language === "FR" ? "Code à 6 chiffres" : "6-digit code"}</label>
-            <input id="recovery-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} />
+            <div className="field">
+              <label htmlFor="recovery-code">{language === "FR" ? "Code à 6 chiffres" : "6-digit code"}</label>
+              <div className="field-control">
+                <input id="recovery-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} />
+                <span className="field-state" aria-hidden="true">#</span>
+              </div>
+            </div>
           </>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}

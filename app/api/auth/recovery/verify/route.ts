@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { prisma } from "@/app/lib/prisma";
 import { verifyRecoveryCode } from "@/app/lib/recovery";
 import {
@@ -8,32 +9,47 @@ import {
   USER_SESSION_TTL_SECONDS,
 } from "@/app/lib/user-session";
 
-function normalize(email: unknown, phone: unknown) {
-  const normalizedEmail = typeof email === "string" && email.trim() ? email.trim().toLowerCase() : null;
-  const normalizedPhone = typeof phone === "string" && phone.trim() ? phone.trim().replace(/[().\s-]/g, "") : null;
-  if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return null;
-  if (normalizedPhone && !/^\+?[1-9]\d{6,14}$/.test(normalizedPhone)) return null;
-  if (!normalizedEmail && !normalizedPhone) return null;
-  return { email: normalizedEmail, phone: normalizedPhone };
+function normalize(email: unknown, phone: unknown, countryCode: unknown) {
+  const trimmedEmail = typeof email === "string" ? email.trim() : "";
+  const trimmedPhone = typeof phone === "string" ? phone.trim() : "";
+  let normalizedEmail: string | null = null;
+  const phones: string[] = [];
+
+  if (trimmedEmail) {
+    const result = validateEmail(trimmedEmail);
+    if (!result.valid) return null;
+    normalizedEmail = result.value;
+  }
+  if (trimmedPhone) {
+    const result = normalizePhoneInput({ countryCode, phone: trimmedPhone });
+    if (!result.valid) return null;
+    phones.push(result.value);
+    if (result.value.startsWith("+")) phones.push(result.value.slice(1));
+  }
+  if (!normalizedEmail && phones.length === 0) return null;
+  return { email: normalizedEmail, phones };
 }
 
 export async function POST(request: Request) {
-  let payload: { email?: unknown; phone?: unknown; code?: unknown };
+  let payload: { email?: unknown; phone?: unknown; countryCode?: unknown; code?: unknown };
   try {
     payload = await request.json();
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400 });
   }
-  const contact = normalize(payload.email, payload.phone);
+  const contact = normalize(payload.email, payload.phone, payload.countryCode);
   if (!contact || typeof payload.code !== "string" || !/^\d{6}$/.test(payload.code)) {
     return NextResponse.json({ error: "Coordonnées ou code invalides." }, { status: 400 });
   }
   if (!sessionSecretConfigured()) return NextResponse.json({ error: "La session utilisateur n’est pas configurée." }, { status: 503 });
 
-  const [emailMatch, phoneMatch] = await Promise.all([
+  const [emailMatch, phoneMatches] = await Promise.all([
     contact.email ? prisma.user.findUnique({ where: { email: contact.email } }) : null,
-    contact.phone ? prisma.user.findUnique({ where: { phone: contact.phone } }) : null,
+    contact.phones.length
+      ? prisma.user.findMany({ where: { phone: { in: contact.phones } } })
+      : Promise.resolve([]),
   ]);
+  const phoneMatch = phoneMatches[0] ?? null;
   const user = emailMatch ?? phoneMatch;
   if (!user || !user.consentGiven || (emailMatch && phoneMatch && emailMatch.id !== phoneMatch.id)) {
     return NextResponse.json({ error: "Code invalide ou expiré." }, { status: 401 });

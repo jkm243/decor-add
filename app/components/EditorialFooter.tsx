@@ -30,9 +30,9 @@ export default function EditorialFooter() {
         </Link>
       </div>
       <div className="footer-columns">
-        <div><p className="eyebrow">{isFrench ? "NAVIGATION" : "EXPLORE"}</p><Link href="/#templates">{isFrench ? "Galerie" : "Gallery"}</Link><Link href="/feed">{isFrench ? "Le mur" : "Community wall"}</Link><Link href="/archives">{isFrench ? "Archives 2017–2021" : "Archive 2017–2021"}</Link></div>
-        <div><p className="eyebrow">{isFrench ? "CAMPAGNE" : "CAMPAIGN"}</p><Link href="/#how-it-works">{isFrench ? "Comment ça marche" : "How it works"}</Link><Link href="/mes-creations">{isFrench ? "Mes créations" : "My creations"}</Link><Link href="/admin/login">{isFrench ? "Administration" : "Admin"}</Link></div>
-        <div><p className="eyebrow">{isFrench ? "RÉSEAUX" : "COMMUNITY"}</p><Link href="/feed">{isFrench ? "Le mur public" : "Community wall"}</Link><Link href="/#templates">{isFrench ? "Photo & vidéo" : "Photo & video"}</Link><Link href="/archives">{isFrench ? "Hall of Fame" : "Hall of Fame"}</Link></div>
+        <div><p className="eyebrow">{isFrench ? "NAVIGATION" : "EXPLORE"}</p><Link href="/galerie">{isFrench ? "Galerie des cadres" : "Frame gallery"}</Link><Link href="/feed">{isFrench ? "Le mur" : "Community wall"}</Link><Link href="/archives">{isFrench ? "Archives 2017–2021" : "Archive 2017–2021"}</Link></div>
+        <div><p className="eyebrow">{isFrench ? "CAMPAGNE" : "CAMPAIGN"}</p><Link href="/#how-it-works">{isFrench ? "Comment ça marche" : "How it works"}</Link><Link href="/mes-creations">{isFrench ? "Mes créations" : "My creations"}</Link><Link href="/contact">{isFrench ? "Contact & réclamations" : "Contact & complaints"}</Link></div>
+        <div><p className="eyebrow">{isFrench ? "RÉSEAUX" : "COMMUNITY"}</p><Link href="/feed">{isFrench ? "Le mur public" : "Community wall"}</Link><Link href="/galerie">{isFrench ? "Tous les cadres" : "All frames"}</Link><Link href="/archives">{isFrench ? "Hall of Fame" : "Hall of Fame"}</Link></div>
       </div>
       <div className="footer-bottom">
         <Link className="brand" href="/"><span className="brand-mark">✦</span><span>DECOR<span className="brand-light">-ADD</span></span></Link>

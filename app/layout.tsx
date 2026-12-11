@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { LanguageProvider } from "@/app/components/LanguageProvider";
+import ScrollReveal from "@/app/components/ScrollReveal";
 import "./globals.css";
 
 const saira = localFont({
@@ -25,7 +26,13 @@ export default function RootLayout({
   return (
     <html lang="fr" className={saira.variable}>
       <body className={saira.className}>
-        <LanguageProvider>{children}</LanguageProvider>
+        <noscript>
+          <style>{`[data-reveal]{opacity:1 !important;transform:none !important}`}</style>
+        </noscript>
+        <LanguageProvider>
+          <ScrollReveal />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

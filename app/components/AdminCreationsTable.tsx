@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export type AdminCreationRow = {
   id: string;
@@ -20,8 +20,18 @@ export default function AdminCreationsTable({
   rows: AdminCreationRow[];
 }) {
   const [creations, setCreations] = useState(rows);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    if (!search) return creations;
+    return creations.filter((creation) =>
+      `${creation.contact} ${creation.templateTitle} ${creation.mediaType}`
+        .toLowerCase()
+        .includes(search));
+  }, [creations, query]);
 
   async function updateCreation(creation: AdminCreationRow, action: "visibility" | "delete") {
     setError("");
@@ -49,20 +59,26 @@ export default function AdminCreationsTable({
     }
   }
 
-  if (creations.length === 0) {
-    return <div className="admin-empty">Aucune création pour le moment. Les nouveaux visuels apparaîtront ici.</div>;
-  }
-
   return (
     <>
+      <div className="admin-message-tools">
+        <label className="template-search">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" placeholder="Rechercher un participant, un cadre…" value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Rechercher une création" />
+        </label>
+        <span className="panel-count">{filtered.length} / {creations.length} affichée(s)</span>
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {filtered.length === 0 ? (
+        <div className="admin-empty">{creations.length ? "Aucune création ne correspond à cette recherche." : "Aucune création pour le moment. Les nouveaux visuels apparaîtront ici."}</div>
+      ) : (
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
             <tr><th>MÉDIA</th><th>PARTICIPANT</th><th>CADRE</th><th>TYPE</th><th>DATE</th><th>VISIBILITÉ</th><th>ACTIONS</th></tr>
           </thead>
           <tbody>
-            {creations.map((creation) => (
+            {filtered.map((creation) => (
               <tr key={creation.id}>
                 <td>
                   <a className="admin-media-preview" href={creation.mediaUrl} target="_blank" rel="noreferrer">
@@ -77,6 +93,7 @@ export default function AdminCreationsTable({
                 <td>{new Date(creation.createdAt).toLocaleDateString("fr-FR")}</td>
                 <td><span className={`visibility-pill ${creation.isPublic ? "is-public" : "is-hidden"}`}><i />{creation.isPublic ? "Publiée" : "Masquée"}</span></td>
                 <td>
+                  <a className="table-action" href={creation.mediaUrl} target="_blank" rel="noreferrer">Ouvrir</a>
                   <button className="table-action" type="button" disabled={pendingId === creation.id} onClick={() => void updateCreation(creation, "visibility")}>{pendingId === creation.id ? "…" : creation.isPublic ? "Masquer" : "Publier"}</button>
                   <button className="table-action danger-action" type="button" disabled={pendingId === creation.id} onClick={() => {
                     if (window.confirm("Supprimer définitivement ce média ?")) void updateCreation(creation, "delete");
@@ -87,6 +104,7 @@ export default function AdminCreationsTable({
           </tbody>
         </table>
       </div>
+      )}
     </>
   );
 }

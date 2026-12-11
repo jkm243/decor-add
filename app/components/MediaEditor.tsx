@@ -5,6 +5,8 @@ import NextImage from "next/image";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import { EmailField, PhoneField } from "@/app/components/ContactFields";
+import { DEFAULT_COUNTRY, validateEmail, validatePhone } from "@/app/lib/contact-validation";
 import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
 import { uploadToCloudinary } from "@/app/lib/cloudinary-upload";
 import { readJsonResponse } from "@/app/lib/read-json-response";
@@ -129,6 +131,7 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [leadOpen, setLeadOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -430,12 +433,26 @@ export default function MediaEditor({ template }: { template: Template }) {
   async function submitLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    const emailCheck = email ? validateEmail(email, language) : null;
+    const phoneCheck = phone ? validatePhone(phoneCountry, phone, language) : null;
+    if (!emailCheck && !phoneCheck) {
+      setError(language === "FR" ? "Renseignez un email ou un téléphone." : "Enter an email or a phone number.");
+      return;
+    }
+    if (emailCheck && !emailCheck.valid) {
+      setError(emailCheck.message ?? t.uploadError);
+      return;
+    }
+    if (phoneCheck && !phoneCheck.valid) {
+      setError(phoneCheck.message ?? t.uploadError);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/auth/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone, consentGiven }),
+        body: JSON.stringify({ email, phone, countryCode: phoneCountry, consentGiven }),
       });
       const result = await readJsonResponse<{ error?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? t.uploadError);
@@ -546,10 +563,20 @@ export default function MediaEditor({ template }: { template: Template }) {
             <h2 id="lead-title">{t.formTitle}</h2>
             <p className="modal-description">{t.formText}</p>
             <form className="lead-form" onSubmit={submitLead}>
-              <label htmlFor="lead-email">{t.email}</label>
-              <input id="lead-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-              <label htmlFor="lead-phone">{t.phone}</label>
-              <input id="lead-phone" type="tel" autoComplete="tel" placeholder="+33 6 12 34 56 78" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <EmailField
+                label={t.email}
+                value={email}
+                onChange={setEmail}
+                language={language}
+              />
+              <PhoneField
+                label={t.phone}
+                countryCode={phoneCountry}
+                national={phone}
+                onCountryChange={setPhoneCountry}
+                onNationalChange={setPhone}
+                language={language}
+              />
               <label className="consent-row">
                 <input type="checkbox" checked={consentGiven} onChange={(event) => setConsentGiven(event.target.checked)} />
                 <span>{t.consent}</span>

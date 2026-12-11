@@ -21,23 +21,30 @@ Les anciennes ressources Vercel Blob ne sont pas copiées automatiquement. Avant
 
 ## Sessions et récupération
 
-Au moment de la sauvegarde, le participant fournit un email et/ou un téléphone et accepte le consentement de campagne. Ces informations sont enregistrées avant l’upload. La session reste dans un cookie HttpOnly signé et sécurisé de 30 jours sur le même appareil; la récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
+Au moment de la sauvegarde, le participant fournit un email et/ou un téléphone et accepte le consentement de campagne. Ces informations sont enregistrées avant l’upload. Les coordonnées sont validées côté navigateur **et** côté API : email complet (un `@`, un domaine et une extension valide, fournisseur connu ou professionnel, domaines jetables et fautes fréquentes refusés) et téléphone composé d’un indicatif pays puis d’un numéro national dont la longueur est vérifiée pour le pays choisi. Le numéro est stocké au format international `+indicatif…`. La session reste dans un cookie HttpOnly signé et sécurisé de 30 jours sur le même appareil; la récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
 
 - Email : configurer `RESEND_API_KEY` et `RECOVERY_EMAIL_FROM`.
 - SMS : configurer `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_FROM_NUMBER`.
 
-L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, l’export CSV, la modération et l’ajout/activation des cadres PNG.
+L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, la modération des créations, la gestion des cadres (ajout, activation, suppression), la liste des participants, l’export CSV des contacts, ainsi que la boîte de réception des messages de contact/réclamation avec changement de statut et export CSV.
 
 ## Parcours
 
-- `/` : galerie de cadres, création, aperçu des derniers médias publics.
+- `/` : accueil éditorial, sélection de cadres (bestsellers et nouveautés), mur public et aperçu des archives.
+- `/galerie` : collection complète des cadres actifs avec recherche et filtres.
 - `/editor/[templateId]` : éditeur Canvas 2D et capture du consentement.
 - `/creation/[id]` : téléchargement et partage natif (si disponible), avec liens de secours.
 - `/feed` : mur public trié du plus récent au plus ancien.
 - `/mes-creations` : médias privés, jauge de stockage, suppression et récupération sécurisée.
-- `/admin` : tableau de bord privé et gestion des cadres.
+- `/archives` : 227 photos souvenirs, visionneuse plein écran, téléchargement et pagination progressive.
+- `/contact` : formulaire de contact/réclamation (nom, email et/ou téléphone validés, sujet, message) reçu directement dans le dashboard admin.
+- `/admin` : tableau de bord privé, messages, modération, cadres et participants.
 
 Les cadres festifs par défaut sont des SVG transparents originaux; l’administrateur peut ajouter ses propres PNG via le dashboard. `MediaRecorder` capture la vidéo dans le navigateur, puis FFmpeg.wasm la convertit en MP4 lorsque le navigateur produit du WebM. Le cœur FFmpeg est copié dans `public/ffmpeg` par les commandes `npm run dev` et `npm run build`.
+
+## Messages de contact (migration)
+
+La table `ContactMessage` est créée par la migration `20261211190000_contact_messages`. Si `npx prisma migrate deploy` ne peut pas joindre la base depuis un poste local, le script idempotent `node scripts/apply-contact-migration.js` crée la table, puis `npx prisma migrate resolve --applied 20261211190000_contact_messages` enregistre la migration comme appliquée.
 
 ## Validation et déploiement
 
