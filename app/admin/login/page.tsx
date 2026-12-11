@@ -11,8 +11,8 @@ export default async function AdminLoginPage() {
   return (
     <main className="admin-login-page">
       <Link className="brand" href="/">
-        <span className="brand-mark">d<span>+</span></span>
-        <span>decor<span className="brand-light">add</span></span>
+        <span className="brand-mark">✦</span>
+        <span>DECOR<span className="brand-light">-ADD</span></span>
       </Link>
       <section className="admin-login-card">
         <span className="login-icon">⌘</span>

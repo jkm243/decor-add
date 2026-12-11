@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { FormEvent, useState } from "react";
+import { uploadToCloudinary } from "@/app/lib/cloudinary-upload";
+import { readJsonResponse } from "@/app/lib/read-json-response";
 
 export type AdminTemplateRow = {
   id: string;
@@ -30,29 +32,50 @@ export default function AdminTemplatesManager({ initialRows }: { initialRows: Ad
     setError("");
     setBusy(true);
     try {
-      const uploadUrlResponse = await fetch("/api/admin/templates/upload-url", {
+      const signatureResponse = await fetch("/api/cloudinary/sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contentType: file.type, fileSize: file.size }),
+        body: JSON.stringify({ kind: "template", contentType: file.type, fileSize: file.size }),
       });
-      const upload = (await uploadUrlResponse.json()) as { uploadUrl?: string; headers?: Record<string, string>; objectKey?: string; error?: string };
-      if (!uploadUrlResponse.ok || !upload.uploadUrl || !upload.headers || !upload.objectKey) {
-        throw new Error(upload.error ?? "Impossible de préparer le téléversement.");
+      const prepared = await readJsonResponse<{
+        api_key?: string;
+        cloud_name?: string;
+        folder?: string;
+        overwrite?: boolean;
+        public_id?: string;
+        signature?: string;
+        timestamp?: number;
+        error?: string;
+      }>(signatureResponse);
+      if (
+        !signatureResponse.ok ||
+        !prepared.api_key ||
+        !prepared.cloud_name ||
+        !prepared.folder ||
+        typeof prepared.overwrite !== "boolean" ||
+        !prepared.public_id ||
+        !prepared.signature ||
+        typeof prepared.timestamp !== "number"
+      ) {
+        throw new Error(prepared.error ?? "Impossible de préparer le téléversement.");
       }
 
-      const uploaded = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.headers,
-        body: file,
+      const uploaded = await uploadToCloudinary(file, {
+        api_key: prepared.api_key,
+        cloud_name: prepared.cloud_name,
+        folder: prepared.folder,
+        overwrite: prepared.overwrite,
+        public_id: prepared.public_id,
+        signature: prepared.signature,
+        timestamp: prepared.timestamp,
       });
-      if (!uploaded.ok) throw new Error("Échec du téléversement. Vérifiez la configuration CORS du stockage.");
 
       const response = await fetch("/api/admin/templates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ objectKey: upload.objectKey, title, category, description }),
+        body: JSON.stringify({ publicId: uploaded.publicId, title, category, description }),
       });
-      const result = (await response.json()) as { templateId?: string; error?: string };
+      const result = await readJsonResponse<{ templateId?: string; error?: string }>(response);
       if (!response.ok || !result.templateId) throw new Error(result.error ?? "Impossible d’enregistrer le cadre.");
       window.location.reload();
     } catch (caught) {
@@ -70,7 +93,7 @@ export default function AdminTemplatesManager({ initialRows }: { initialRows: Ad
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: !row.isActive }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = await readJsonResponse<{ error?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? "Impossible de modifier ce cadre.");
       setRows((current) => current.map((item) => item.id === row.id ? { ...item, isActive: !row.isActive } : item));
     } catch (caught) {

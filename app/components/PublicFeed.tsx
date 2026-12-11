@@ -9,6 +9,7 @@ type FeedCreation = {
   id: string;
   mediaType: "IMAGE" | "VIDEO";
   mediaUrl: string;
+  previewUrl: string;
   templateTitle: string;
   createdAt: string;
 };
@@ -49,8 +50,9 @@ export default function PublicFeed({ compact = false }: { compact?: boolean }) {
           {visibleItems.map((item) => (
             <a className="public-feed-card" href={item.mediaUrl} target="_blank" rel="noreferrer" key={item.id}>
               {item.mediaType === "VIDEO"
-                ? <video src={item.mediaUrl} muted playsInline preload="metadata" crossOrigin="anonymous" />
-                : <Image src={item.mediaUrl} alt={`Création ${item.templateTitle}`} width={720} height={1280} loading="lazy" unoptimized crossOrigin="anonymous" />}
+                ? <video src={item.mediaUrl} poster={item.previewUrl} muted playsInline preload="metadata" crossOrigin="anonymous" />
+                : <Image src={item.previewUrl} alt={`Création ${item.templateTitle}`} width={800} height={1422} loading="lazy" unoptimized crossOrigin="anonymous" />}
+              <span className="feed-card-open" aria-hidden="true">↗</span>
               <span className="feed-card-label"><strong>{item.templateTitle}</strong><small>{new Date(item.createdAt).toLocaleDateString()}</small></span>
             </a>
           ))}

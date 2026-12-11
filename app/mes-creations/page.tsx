@@ -3,6 +3,7 @@ import MyCreations from "@/app/components/MyCreations";
 import { CustomerPageHeader, CustomerPageIntro } from "@/app/components/CustomerPageChrome";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { prisma } from "@/app/lib/prisma";
+import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function MyCreationsPage() {
 
   return (
     <main className="simple-page">
-      <CustomerPageHeader page="home" />
+      <CustomerPageHeader page="my-creations" />
       <section className="simple-content">
         <CustomerPageIntro page="creations" />
         {user ? (
@@ -42,6 +43,8 @@ export default async function MyCreationsPage() {
           />
         ) : <RecoveryForm />}
       </section>
+      <EditorialCallToAction />
+      <EditorialFooter />
     </main>
   );
 }

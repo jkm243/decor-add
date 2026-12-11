@@ -4,22 +4,24 @@ DecorAdd est une plateforme bilingue français/anglais pour créer et partager d
 
 ## Démarrage
 
-1. Copier `.env.example` vers `.env` et renseigner les identifiants Neon, les secrets de session et les clés du bucket Cloudflare R2.
+1. Copier `.env.example` vers `.env` et renseigner les identifiants Neon, les secrets de session et les trois variables Cloudinary.
 2. Installer les dépendances avec `npm install`.
 3. Initialiser le schéma avec `npx prisma migrate deploy`, générer le client avec `npx prisma generate`, puis charger les cadres par défaut avec `npm run db:seed`.
 4. Lancer `npm run dev`.
 
 Ne commitez jamais `.env`. Utilisez des secrets aléatoires distincts d’au moins 32 caractères pour `ADMIN_SESSION_SECRET` et `SESSION_SECRET`.
 
-## Stockage Cloudflare R2
+## Stockage Cloudinary
 
-L’application envoie les médias directement vers R2 via des URL pré-signées. Le serveur n’a pas à recevoir les fichiers dans les fonctions Vercel; les créations sont limitées à 50 Mo par participant. L’administration accepte des cadres PNG transparents de 10 Mo maximum.
+Configurez `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` dans `.env` et dans les variables du déploiement. L’API `/api/cloudinary/sign` vérifie la session participant ou administrateur, contrôle le type et la taille, puis signe les paramètres limités au dossier cible. Le navigateur envoie directement les créations JPG/MP4 (50 Mo maximum) et les cadres PNG (10 Mo maximum) vers l’endpoint `auto/upload` de Cloudinary; les fichiers ne transitent pas par les fonctions Vercel.
 
-Créez un bucket R2 privé et une clé API limitée à ce bucket. Configurez la politique CORS du bucket avec l’origine exacte de l’application (développement et production), les méthodes `GET`, `HEAD` et `PUT`, et les en-têtes autorisés `*`. Les requêtes directes vers R2 sont nécessaires pour l’upload et le partage mobile. Les URL de consultation sont signées et de courte durée.
+Après le téléversement, le serveur relit les métadonnées via l’API Cloudinary, vérifie le dossier, le format et la taille, puis enregistre `secure_url`, `public_id`, le type média et les octets dans Neon. Le quota est contrôlé à la signature puis réservé de façon atomique lors de l’enregistrement. Les médias sont livrés par URL CDN Cloudinary; toute personne possédant une URL de livraison peut y accéder. Le mur public utilise `f_auto,q_auto,w_800` et une miniature optimisée pour les vidéos.
+
+Les anciennes ressources Vercel Blob ne sont pas copiées automatiquement. Avant d’appliquer la migration qui renomme `objectKey` en `publicId`, migrez les médias historiques vers Cloudinary et actualisez les URL et identifiants en base, ou archivez-les.
 
 ## Sessions et récupération
 
-Le consentement et les coordonnées sont enregistrés avant la première création. La session du participant est stockée dans un cookie HttpOnly signé. La récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
+Au moment de la sauvegarde, le participant fournit un email et/ou un téléphone et accepte le consentement de campagne. Ces informations sont enregistrées avant l’upload. La session reste dans un cookie HttpOnly signé et sécurisé de 30 jours sur le même appareil; la récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
 
 - Email : configurer `RESEND_API_KEY` et `RECOVERY_EMAIL_FROM`.
 - SMS : configurer `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_FROM_NUMBER`.
@@ -39,4 +41,4 @@ Les cadres festifs par défaut sont des SVG transparents originaux; l’administ
 
 ## Validation et déploiement
 
-Avant le déploiement, appliquer les migrations, charger les cadres, renseigner les variables Vercel et configurer le CORS R2 pour les origines de production. Vérifier ensuite `/`, l’upload direct, la sauvegarde, le mur public et le dashboard.
+Avant le déploiement, migrez les ressources Blob historiques, appliquez les migrations Prisma, chargez les cadres et renseignez les variables Cloudinary dans Vercel. Vérifiez ensuite `/`, les uploads directs signés, la sauvegarde, le mur public et le dashboard.

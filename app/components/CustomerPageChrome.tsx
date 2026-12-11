@@ -1,26 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { LanguageSwitcher, useLanguage } from "@/app/components/LanguageProvider";
+import SiteHeader from "@/app/components/SiteHeader";
+import { useLanguage } from "@/app/components/LanguageProvider";
 
 export function CustomerPageHeader({ page }: { page: "home" | "my-creations" }) {
-  const { language } = useLanguage();
-  return (
-    <header className="site-header">
-      <Link className="brand" href="/">
-        <span className="brand-mark">d<span>+</span></span>
-        <span>decor<span className="brand-light">add</span></span>
-      </Link>
-      <div className="header-actions">
-        <LanguageSwitcher />
-        <Link className="header-admin" href={page === "home" ? "/" : "/mes-creations"}>
-          {page === "home"
-            ? language === "FR" ? "Accueil" : "Home"
-            : language === "FR" ? "Mes créations" : "My creations"} <span>↗</span>
-        </Link>
-      </div>
-    </header>
-  );
+  return <SiteHeader active={page === "my-creations" ? "creations" : undefined} />;
 }
 
 export function CustomerPageIntro({ page, title }: { page: "creations" | "creation"; title?: string }) {

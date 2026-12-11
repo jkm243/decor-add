@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { LanguageProvider } from "@/app/components/LanguageProvider";
 import "./globals.css";
+
+const saira = localFont({
+  src: "./fonts/Saira-latin.woff2",
+  weight: "400 800",
+  style: "normal",
+  variable: "--font-saira",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "DecorAdd — Vos vœux de Noël et du Nouvel An",
@@ -14,8 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
-      <body>
+    <html lang="fr" className={saira.variable}>
+      <body className={saira.className}>
         <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>

@@ -4,6 +4,7 @@ import CreationActions from "@/app/components/CreationActions";
 import { CustomerPageHeader, CustomerPageIntro } from "@/app/components/CustomerPageChrome";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { prisma } from "@/app/lib/prisma";
+import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,8 @@ export default async function CreationPage({ params }: { params: { id: string } 
           <CreationActions creationId={creation.id} title={creation.template.title} mediaType={creation.mediaType} />
         </div>
       </section>
+      <EditorialCallToAction />
+      <EditorialFooter />
     </main>
   );
 }

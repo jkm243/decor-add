@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
-import { createDownloadUrl, StorageNotConfiguredError } from "@/app/lib/object-storage";
+import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUserId } from "@/app/lib/user-session";
 
@@ -12,9 +12,11 @@ export async function GET(
 ) {
   const creation = await prisma.creation.findUnique({
     where: { id: context.params.id },
-    select: { id: true, userId: true, objectKey: true, isPublic: true },
+    select: { id: true, userId: true, publicId: true, mediaUrl: true, mediaType: true, isPublic: true },
   });
-  if (!creation?.objectKey) return NextResponse.json({ error: "Création introuvable." }, { status: 404 });
+  if (!creation?.publicId) {
+    return NextResponse.json({ error: "Création introuvable." }, { status: 404 });
+  }
 
   const userId = await getCurrentUserId();
   const isAdmin = await hasAdminSession();
@@ -22,7 +24,8 @@ export async function GET(
     return NextResponse.json({ error: "Accès interdit." }, { status: 403 });
   }
 
-  if (new URL(request.url).searchParams.get("download") === "1") {
+  const download = new URL(request.url).searchParams.get("download") === "1";
+  if (download) {
     await prisma.creation.update({
       where: { id: creation.id },
       data: { downloadCount: { increment: 1 } },
@@ -30,10 +33,16 @@ export async function GET(
   }
 
   try {
-    const url = await createDownloadUrl(creation.objectKey, "inline");
-    return NextResponse.redirect(url);
+    if (!download) return NextResponse.redirect(creation.mediaUrl, 302);
+    const { client } = getCloudinary();
+    const url = client.url(creation.publicId, {
+      secure: true,
+      resource_type: creation.mediaType === "VIDEO" ? "video" : "image",
+      flags: "attachment",
+    });
+    return NextResponse.redirect(url, 302);
   } catch (error) {
-    if (error instanceof StorageNotConfiguredError) {
+    if (error instanceof CloudinaryNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     throw error;

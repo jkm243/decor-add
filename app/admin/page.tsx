@@ -53,8 +53,8 @@ export default async function AdminPage() {
     <main className="admin-shell">
       <aside className="admin-sidebar">
         <Link className="brand" href="/">
-          <span className="brand-mark">d<span>+</span></span>
-          <span>decor<span className="brand-light">add</span></span>
+          <span className="brand-mark">✦</span>
+          <span>DECOR<span className="brand-light">-ADD</span></span>
         </Link>
         <span className="admin-nav-label">CAMPAGNE</span>
         <a className="admin-nav-item active" href="#overview"><span>◫</span> Vue d’ensemble</a>

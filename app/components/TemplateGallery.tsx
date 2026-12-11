@@ -100,7 +100,8 @@ export default function TemplateGallery() {
                 </div>
               </Link>
               <div className="template-meta">
-                <div><span className="template-category">{template.category}</span><h3>{template.title}</h3><p>{template.description}</p></div>
+                <div><h3>{template.title}</h3><p>{template.description}</p></div>
+                <span className="template-category">{language === "FR" && template.category === "Nouvel An" ? "NOUVEL AN" : language === "FR" ? template.category.toUpperCase() : categoryLabel(template.category).toUpperCase()}</span>
                 <Link className="template-cta" href={`/editor/${encodeURIComponent(template.id)}`} aria-label={`${language === "FR" ? "Personnaliser" : "Personalize"} ${template.title}`}>↗</Link>
               </div>
             </article>

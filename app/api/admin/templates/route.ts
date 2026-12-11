@@ -1,15 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
-import { deleteStoredObject, hasPngSignature, inspectObject, StorageNotConfiguredError } from "@/app/lib/object-storage";
+import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 
 type CreateTemplateRequest = {
-  objectKey?: unknown;
+  publicId?: unknown;
   title?: unknown;
   category?: unknown;
   description?: unknown;
 };
+
+const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function makeSlug(title: string) {
   const base = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -18,17 +21,19 @@ function makeSlug(title: string) {
 }
 
 export async function POST(request: Request) {
-  if (!(await hasAdminSession())) return NextResponse.json({ error: "Accès interdit." }, { status: 401 });
+  if (!(await hasAdminSession())) {
+    return NextResponse.json({ error: "Accès interdit." }, { status: 401 });
+  }
 
   let payload: CreateTemplateRequest;
   try {
-    payload = (await request.json()) as CreateTemplateRequest;
+    payload = await request.json() as CreateTemplateRequest;
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400 });
   }
   if (
-    typeof payload.objectKey !== "string" ||
-    !/^templates\/[0-9a-f-]+\.png$/i.test(payload.objectKey) ||
+    typeof payload.publicId !== "string" ||
+    !UUID_PATTERN.test(payload.publicId.split("/").pop() ?? "") ||
     typeof payload.title !== "string" ||
     payload.title.trim().length < 2 ||
     payload.title.trim().length > 100 ||
@@ -42,37 +47,43 @@ export async function POST(request: Request) {
   }
 
   try {
-    const object = await inspectObject(payload.objectKey);
+    const { client } = getCloudinary();
+    const asset = await client.api.resource(payload.publicId, { resource_type: "image" });
+    const assetFolder = asset.asset_folder ?? asset.folder;
     if (
-      object.contentType !== "image/png" ||
-      object.size < 1 ||
-      object.size > 10 * 1024 * 1024 ||
-      object.metadata["uploaded-by-admin"] !== "true" ||
-      !(await hasPngSignature(payload.objectKey))
+      asset.public_id !== payload.publicId ||
+      assetFolder !== "decor-add/templates" ||
+      asset.resource_type !== "image" ||
+      asset.format !== "png" ||
+      asset.bytes < 1 ||
+      asset.bytes > MAX_TEMPLATE_BYTES ||
+      typeof asset.secure_url !== "string" ||
+      !asset.secure_url.startsWith("https://")
     ) {
-      await deleteStoredObject(payload.objectKey);
+      await client.uploader.destroy(payload.publicId, {
+        resource_type: "image",
+        type: "upload",
+        invalidate: true,
+      });
       return NextResponse.json({ error: "Le cadre téléversé est invalide." }, { status: 400 });
     }
 
-    const created = await prisma.template.create({
+    const template = await prisma.template.create({
       data: {
         slug: makeSlug(payload.title.trim()),
         title: payload.title.trim(),
         category: payload.category.trim(),
         description: typeof payload.description === "string" ? payload.description.trim() : "",
-        overlayUrl: "",
-        objectKey: payload.objectKey,
+        overlayUrl: asset.secure_url,
+        publicId: payload.publicId,
+        fileSize: asset.bytes,
         isActive: true,
       },
       select: { id: true },
     });
-    await prisma.template.update({
-      where: { id: created.id },
-      data: { overlayUrl: `/api/templates/${created.id}/overlay` },
-    });
-    return NextResponse.json({ templateId: created.id }, { status: 201 });
+    return NextResponse.json({ templateId: template.id }, { status: 201 });
   } catch (error) {
-    if (error instanceof StorageNotConfiguredError) {
+    if (error instanceof CloudinaryNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     throw error;

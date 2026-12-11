@@ -5,6 +5,9 @@ import NextImage from "next/image";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
+import { uploadToCloudinary } from "@/app/lib/cloudinary-upload";
+import { readJsonResponse } from "@/app/lib/read-json-response";
 
 type Template = {
   id: string;
@@ -142,7 +145,7 @@ export default function MediaEditor({ template }: { template: Template }) {
     void fetch("/api/auth/session", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(t.uploadError);
-        const result = (await response.json()) as { authenticated?: boolean };
+        const result = await readJsonResponse<{ authenticated?: boolean }>(response);
         if (active) setHasSession(result.authenticated === true);
       })
       .catch(() => {
@@ -368,35 +371,52 @@ export default function MediaEditor({ template }: { template: Template }) {
         : blob.type.startsWith("video/mp4") ? "video/mp4" : "video/webm";
 
       setStatus(t.uploading);
-      const urlResponse = await fetch("/api/creations/upload-url", {
+      const signatureResponse = await fetch("/api/cloudinary/sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ templateId: template.id, contentType, fileSize: blob.size }),
+        body: JSON.stringify({ kind: "creation", templateId: template.id, contentType, fileSize: blob.size }),
       });
-      const upload = (await urlResponse.json()) as {
-        uploadUrl?: string;
-        headers?: Record<string, string>;
-        objectKey?: string;
+      const prepared = await readJsonResponse<{
+        api_key?: string;
+        cloud_name?: string;
+        folder?: string;
+        overwrite?: boolean;
+        public_id?: string;
+        signature?: string;
+        timestamp?: number;
         templateId?: string;
         error?: string;
-      };
-      if (!urlResponse.ok || !upload.uploadUrl || !upload.headers || !upload.objectKey || !upload.templateId) {
-        throw new Error(upload.error ?? t.uploadError);
+      }>(signatureResponse);
+      if (
+        !signatureResponse.ok ||
+        !prepared.api_key ||
+        !prepared.cloud_name ||
+        !prepared.folder ||
+        typeof prepared.overwrite !== "boolean" ||
+        !prepared.public_id ||
+        !prepared.signature ||
+        typeof prepared.timestamp !== "number" ||
+        !prepared.templateId
+      ) {
+        throw new Error(prepared.error ?? t.uploadError);
       }
 
-      const storageResponse = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: upload.headers,
-        body: blob,
+      const uploaded = await uploadToCloudinary(blob, {
+        api_key: prepared.api_key,
+        cloud_name: prepared.cloud_name,
+        folder: prepared.folder,
+        overwrite: prepared.overwrite,
+        public_id: prepared.public_id,
+        signature: prepared.signature,
+        timestamp: prepared.timestamp,
       });
-      if (!storageResponse.ok) throw new Error(t.uploadError);
 
       const finalizeResponse = await fetch("/api/creations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ objectKey: upload.objectKey, templateId: upload.templateId }),
+        body: JSON.stringify({ publicId: uploaded.publicId, templateId: prepared.templateId, contentType }),
       });
-      const result = (await finalizeResponse.json()) as { creationId?: string; error?: string };
+      const result = await readJsonResponse<{ creationId?: string; error?: string }>(finalizeResponse);
       if (!finalizeResponse.ok || !result.creationId) throw new Error(result.error ?? t.uploadError);
       router.push(`/creation/${result.creationId}`);
     } catch (caught) {
@@ -417,7 +437,7 @@ export default function MediaEditor({ template }: { template: Template }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, phone, consentGiven }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = await readJsonResponse<{ error?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? t.uploadError);
       setHasSession(true);
       setLeadOpen(false);
@@ -446,11 +466,11 @@ export default function MediaEditor({ template }: { template: Template }) {
   }
 
   return (
-    <main className="editor-page">
+    <main className="editor-page" id="top">
       <header className="editor-topbar">
         <Link className="brand" href="/">
-          <span className="brand-mark">d<span>+</span></span>
-          <span>decor<span className="brand-light">add</span></span>
+          <span className="brand-mark">✦</span>
+          <span>DECOR<span className="brand-light">-ADD</span></span>
         </Link>
         <Link className="editor-back-link" href="/">{t.back}</Link>
         <div className="editor-language">
@@ -541,6 +561,8 @@ export default function MediaEditor({ template }: { template: Template }) {
           </section>
         </div>
       )}
+      <EditorialCallToAction />
+      <EditorialFooter />
     </main>
   );
 }

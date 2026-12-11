@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { hasAdminSession } from "@/app/lib/admin-auth";
-import { deleteStoredObject, StorageNotConfiguredError } from "@/app/lib/object-storage";
+import { deleteCloudinaryAsset, CloudinaryNotConfiguredError } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 
 export async function PATCH(
@@ -48,12 +48,17 @@ export async function DELETE(
 
   const creation = await prisma.creation.findUnique({
     where: { id: context.params.id },
-    select: { id: true, userId: true, objectKey: true, fileSize: true },
+    select: { id: true, userId: true, publicId: true, mediaType: true, fileSize: true },
   });
   if (!creation) return NextResponse.json({ error: "Création introuvable." }, { status: 404 });
 
   try {
-    if (creation.objectKey) await deleteStoredObject(creation.objectKey);
+    if (creation.publicId) {
+      await deleteCloudinaryAsset(
+        creation.publicId,
+        creation.mediaType === "VIDEO" ? "video" : "image",
+      );
+    }
     await prisma.$transaction([
       prisma.creation.delete({ where: { id: creation.id } }),
       prisma.user.update({
@@ -63,7 +68,7 @@ export async function DELETE(
     ]);
     return NextResponse.json({ success: true });
   } catch (error) {
-    if (error instanceof StorageNotConfiguredError) {
+    if (error instanceof CloudinaryNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     throw error;

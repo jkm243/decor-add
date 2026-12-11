@@ -7,7 +7,7 @@ L'application permet aux utilisateurs de personnaliser des photos ou vidéos ave
 ## 2. Stack Technique Imposée
 - **Framework :** Next.js 14+ (App Router, TypeScript, Tailwind CSS)
 - **Base de données :** Neon (PostgreSQL Serverless) avec **Prisma ORM**
-- **Stockage Cloud Médias :** Cloudflare R2 (compatible API S3 via `@aws-sdk/client-s3`) pour stocker les templates PNG et les créations générées (JPG/MP4).
+- **Stockage Cloud Médias :** Cloudinary (`cloudinary`) avec `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET`, pour les cadres PNG et les créations (JPG/MP4).
 - **Authentification :** Auth.js (NextAuth) ou système léger par session/JWT avec capture obligatoire des coordonnées.
 - **Moteur Graphique (Existant à migrer) :** Conserver la logique client-side de `script.js` (Canvas 2D + FFmpeg.wasm) pour le rendu et l'export sans surcharger le serveur.
 
@@ -28,7 +28,7 @@ L'application permet aux utilisateurs de personnaliser des photos ou vidéos ave
   - **Configuration critique :** Configurer les headers `Cross-Origin-Opener-Policy: same-origin` et `Cross-Origin-Embedder-Policy: require-corp` dans `next.config.mjs` pour maintenir la compatibilité FFmpeg WebAssembly.
 
 ### C. Stockage Cloud & Quotas par Utilisateur
-- Dès que l'utilisateur génère son visuel, le fichier est uploadé vers Cloudflare R2 via une **Presigned URL** générée par l'API Next.js.
+- Dès que l'utilisateur sauvegarde son visuel, le navigateur l'envoie directement vers Cloudinary avec une signature générée par `/api/cloudinary/sign`; les fonctions Vercel n'acheminent pas les fichiers.
 - **Gestion de quota :** Chaque utilisateur dispose d'une limite de stockage (ex: `50 Mo` par défaut, configurable en base).
 - Avant tout upload, l'API vérifie `user.storageUsed + fileSize <= user.storageLimit`. Si dépassé, afficher une alerte invitant l'utilisateur à supprimer d'anciennes créations dans son espace "Mes Créations".
 - **Espace "Mes Créations" :** Page permettant à l'utilisateur (identifié par son session cookie / email / téléphone) de revoir, re-télécharger ou supprimer ses fichiers (libérant ainsi son quota).
@@ -52,7 +52,7 @@ L'application permet aux utilisateurs de personnaliser des photos ou vidéos ave
   - Espace stockage total utilisé sur le cloud.
 - **Vision Globale & Modération :**
   - L'admin voit **absolument toutes les créations** (même celles masquées du feed public).
-  - Bouton pour masquer/afficher une création sur le feed public ou la supprimer définitivement du cloud R2.
+  - Bouton pour masquer/afficher une création sur le feed public ou la supprimer définitivement de Cloudinary.
 - **Gestion des Templates :** Formulaire pour uploader de nouveaux cadres PNG transparents (Noël/Nouvel An), définir leur nom, catégorie, et les activer/désactiver.
 
 ## 4. Modèle de Données Prisma (Pour Neon PostgreSQL)
@@ -84,7 +84,9 @@ model Template {
   id         String     @id @default(cuid())
   title      String
   category   String     // ex: "Noël", "Nouvel An"
-  overlayUrl String     // URL Cloudflare R2 du PNG
+  overlayUrl String     // secure_url Cloudinary du PNG
+  publicId   String?    @unique
+  fileSize   Int        @default(0) // octets
   isActive   Boolean    @default(true)
   creations  Creation[]
   createdAt  DateTime   @default(now())
@@ -96,7 +98,8 @@ model Creation {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   templateId    String
   template      Template  @relation(fields: [templateId], references: [id])
-  mediaUrl      String    // URL Cloudflare R2 du fichier généré
+  mediaUrl      String    // secure_url Cloudinary du fichier
+  publicId      String?   @unique
   mediaType     MediaType // IMAGE ou VIDEO
   fileSize      Int       // taille en octets
   isPublic      Boolean   @default(true)
@@ -119,7 +122,7 @@ enum MediaType {
 ## 5. Instructions d'Exécution pour Copilot
 1. Analyse les fichiers existants (`index.html`, `script.js`, `style.css`, `vercel.json`) pour extraire toute la logique de manipulation Canvas et FFmpeg.
 2. Initialise la structure Next.js (App Router) avec Prisma et le schéma ci-dessus.
-3. Crée les routes API (`/api/auth/lead`, `/api/upload-url`, `/api/creations`, `/api/admin/stats`, `/api/admin/templates`).
+3. Crée les routes API (`/api/auth/lead`, `/api/cloudinary/sign`, `/api/creations`, `/api/admin/stats`, `/api/admin/templates`).
 4. Refactorise l'éditeur en composant React `<MediaEditor />` avec modale de capture Email/Téléphone + Consentement avant l'export final.
 5. Implémente le composant de partage mobile natif (`navigator.share` avec `files: [generatedFile]`).
 6. Crée les pages `/feed`, `/my-creations` et `/admin` (avec export CSV des emails/téléphones).

@@ -1,29 +1,36 @@
 import { MediaType } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { deleteStoredObject, inspectObject, maxMediaBytes, StorageNotConfiguredError } from "@/app/lib/object-storage";
+import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { ensureTemplateRecord } from "@/app/lib/template-data";
 
 type FinalizeRequest = {
-  objectKey?: unknown;
+  publicId?: unknown;
   templateId?: unknown;
+  contentType?: unknown;
 };
+
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
   const userId = await getCurrentUserId();
-  if (!userId) return NextResponse.json({ error: "Session expirée. Réenregistrez vos coordonnées." }, { status: 401 });
+  if (!userId) {
+    return NextResponse.json({ error: "Session expirée. Réenregistrez vos coordonnées." }, { status: 401 });
+  }
 
   let payload: FinalizeRequest;
   try {
-    payload = (await request.json()) as FinalizeRequest;
+    payload = await request.json() as FinalizeRequest;
   } catch {
     return NextResponse.json({ error: "Requête JSON invalide." }, { status: 400 });
   }
+  const publicId = payload.publicId;
   if (
-    typeof payload.objectKey !== "string" ||
+    typeof publicId !== "string" ||
     typeof payload.templateId !== "string" ||
-    !payload.objectKey.startsWith(`creations/${userId}/`)
+    (payload.contentType !== "image/jpeg" && payload.contentType !== "video/mp4")
   ) {
     return NextResponse.json({ error: "Fichier ou cadre invalide." }, { status: 400 });
   }
@@ -32,57 +39,78 @@ export async function POST(request: Request) {
     prisma.user.findUnique({ where: { id: userId }, select: { consentGiven: true } }),
     ensureTemplateRecord(payload.templateId),
   ]);
-  if (!user?.consentGiven) return NextResponse.json({ error: "Le consentement de campagne est requis." }, { status: 403 });
-  if (!template) return NextResponse.json({ error: "Ce cadre n’est plus disponible." }, { status: 404 });
+  if (!user?.consentGiven) {
+    return NextResponse.json({ error: "Le consentement de campagne est requis." }, { status: 403 });
+  }
+  if (!template) {
+    return NextResponse.json({ error: "Ce cadre n’est plus disponible." }, { status: 404 });
+  }
+
+  const folder = `decor-add/creations/${userId}/${template.id}`;
+  const publicIdLeaf = publicId.split("/").pop() ?? "";
+  if (!UUID_PATTERN.test(publicIdLeaf)) {
+    return NextResponse.json({ error: "Identifiant Cloudinary invalide." }, { status: 400 });
+  }
 
   try {
-    const object = await inspectObject(payload.objectKey);
+    const { client } = getCloudinary();
+    const mediaType = payload.contentType === "video/mp4" ? MediaType.VIDEO : MediaType.IMAGE;
+    const resourceType = mediaType === MediaType.VIDEO ? "video" : "image";
+    const asset = await client.api.resource(publicId, { resource_type: resourceType });
+    const assetFolder = asset.asset_folder ?? asset.folder;
+    const expectedFormat = mediaType === MediaType.VIDEO ? "mp4" : ["jpg", "jpeg"];
+    const validFormat = Array.isArray(expectedFormat)
+      ? expectedFormat.includes(asset.format)
+      : asset.format === expectedFormat;
     if (
-      object.size < 1 ||
-      object.size > maxMediaBytes() ||
-      object.metadata["user-id"] !== userId ||
-      object.metadata["template-id"] !== template.id
+      asset.public_id !== publicId ||
+      assetFolder !== folder ||
+      asset.resource_type !== resourceType ||
+      !validFormat ||
+      asset.bytes < 1 ||
+      asset.bytes > MAX_MEDIA_BYTES ||
+      typeof asset.secure_url !== "string" ||
+      !asset.secure_url.startsWith("https://")
     ) {
-      await deleteStoredObject(payload.objectKey);
+      await client.uploader.destroy(publicId, {
+        resource_type: resourceType,
+        type: "upload",
+        invalidate: true,
+      });
       return NextResponse.json({ error: "Le fichier téléversé est invalide." }, { status: 400 });
-    }
-    if (object.contentType !== "image/jpeg" && object.contentType !== "video/mp4" && object.contentType !== "video/webm") {
-      await deleteStoredObject(payload.objectKey);
-      return NextResponse.json({ error: "Format de fichier non pris en charge." }, { status: 415 });
     }
 
     const creation = await prisma.$transaction(async (transaction) => {
       const reserved = await transaction.$queryRaw<Array<{ id: string }>>`
         UPDATE "User"
-        SET "storageUsed" = "storageUsed" + ${object.size}
+        SET "storageUsed" = "storageUsed" + ${asset.bytes}
         WHERE "id" = ${userId}
           AND "consentGiven" = true
-          AND "storageUsed" + ${object.size} <= "storageLimit"
+          AND "storageUsed" + ${asset.bytes} <= "storageLimit"
         RETURNING "id"
       `;
       if (reserved.length === 0) return null;
 
-      const created = await transaction.creation.create({
+      return transaction.creation.create({
         data: {
           userId,
           templateId: template.id,
-          mediaUrl: "",
-          objectKey: payload.objectKey as string,
-          mediaType: object.contentType.startsWith("video/") ? MediaType.VIDEO : MediaType.IMAGE,
-          fileSize: object.size,
+          mediaUrl: asset.secure_url,
+          publicId,
+          mediaType,
+          fileSize: asset.bytes,
           isPublic: true,
         },
-        select: { id: true },
-      });
-      return transaction.creation.update({
-        where: { id: created.id },
-        data: { mediaUrl: `/api/creations/${created.id}/media` },
         select: { id: true },
       });
     });
 
     if (!creation) {
-      await deleteStoredObject(payload.objectKey);
+      await client.uploader.destroy(publicId, {
+        resource_type: resourceType,
+        type: "upload",
+        invalidate: true,
+      });
       return NextResponse.json(
         { error: "Votre espace est plein. Supprimez une ancienne création avant de continuer." },
         { status: 413 },
@@ -90,7 +118,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ creationId: creation.id }, { status: 201 });
   } catch (error) {
-    if (error instanceof StorageNotConfiguredError) {
+    if (error instanceof CloudinaryNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
     throw error;
