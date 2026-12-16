@@ -1,0 +1,220 @@
+<!doctype html>
+<html
+  lang="fr"
+  data-composition-variables='[
+    {"id":"siteUrl","type":"string","label":"URL du site","default":"decor-add.com"},
+    {"id":"format","type":"enum","label":"Format d’export","options":[{"value":"16:9","label":"16:9 — 1920×1080"},{"value":"9:16","label":"9:16 — 1080×1920"}],"default":"16:9"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Manrope";
+        src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+        font-weight: 400 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --bordeaux: #420c0e;
+        --bordeaux-deep: #36090b;
+        --bordeaux-light: #7a2418;
+        --gold: #e3ae62;
+        --cream: #f4e296;
+        --ink: #f7f1e5;
+        --muted: rgba(247, 241, 229, 0.7);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bordeaux);
+        font-family: "Manrope", "Arial", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bordeaux);
+      }
+      .bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 78% 16%, rgba(184, 107, 43, 0.5), transparent 46%),
+          radial-gradient(ellipse at 52% 112%, rgba(226, 169, 91, 0.38), transparent 34%),
+          linear-gradient(125deg, #3a080a 6%, #4d0f12 48%, #7a2418 100%);
+      }
+      .silk {
+        position: absolute;
+        border-radius: 50%;
+        will-change: transform;
+        transform-origin: 50% 50%;
+      }
+      .silk-1 {
+        width: 1320px;
+        height: 520px;
+        left: -220px;
+        top: -150px;
+        background: radial-gradient(ellipse at center, rgba(227, 174, 98, 0.5), rgba(227, 174, 98, 0) 68%);
+        opacity: 0.65;
+      }
+      .silk-2 {
+        width: 1500px;
+        height: 620px;
+        left: 720px;
+        top: 560px;
+        background: radial-gradient(ellipse at center, rgba(122, 36, 24, 0.9), rgba(122, 36, 24, 0) 70%);
+        opacity: 0.8;
+      }
+      .silk-3 {
+        width: 1080px;
+        height: 380px;
+        left: 380px;
+        top: 760px;
+        background: radial-gradient(ellipse at center, rgba(244, 226, 150, 0.24), rgba(244, 226, 150, 0) 70%);
+        opacity: 0.7;
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="45"
+      data-width="1920"
+      data-height="1080"
+      data-format="16:9"
+      data-site-url="decor-add.com"
+    >
+      <div class="bg" aria-hidden="true">
+        <div class="silk silk-1" data-layout-ignore></div>
+        <div class="silk silk-2" data-layout-ignore></div>
+        <div class="silk silk-3" data-layout-ignore></div>
+      </div>
+
+      <div
+        id="s1"
+        class="scene-host"
+        data-composition-id="s1-heritage"
+        data-composition-src="compositions/s1-heritage.html"
+        data-start="0"
+        data-duration="9"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="s2"
+        class="scene-host"
+        data-composition-id="s2-choc"
+        data-composition-src="compositions/s2-choc.html"
+        data-start="9"
+        data-duration="6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="s3"
+        class="scene-host"
+        data-composition-id="s3-demo"
+        data-composition-src="compositions/s3-demo.html"
+        data-start="15"
+        data-duration="15"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="s4"
+        class="scene-host"
+        data-composition-id="s4-wall"
+        data-composition-src="compositions/s4-wall.html"
+        data-start="30"
+        data-duration="8"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <div
+        id="s5"
+        class="scene-host"
+        data-composition-id="s5-cta"
+        data-composition-src="compositions/s5-cta.html"
+        data-start="38"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <audio
+        id="music"
+        class="clip"
+        src="assets/music.m4a"
+        data-start="0"
+        data-duration="45"
+        data-volume="0.85"
+        data-fade-in="1"
+        data-fade-out="2"
+        data-track-index="1"
+      ></audio>
+    </div>
+
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo(
+          ".silk-1",
+          { x: -140, y: -70, rotation: -20, scale: 1 },
+          { x: 170, y: 90, rotation: -8, scale: 1.12, duration: 45, ease: "sine.inOut" },
+          0,
+        );
+        tl.fromTo(
+          ".silk-2",
+          { x: 90, y: 70, rotation: 14, scale: 1.08 },
+          { x: -170, y: -100, rotation: 4, scale: 1, duration: 45, ease: "sine.inOut" },
+          0,
+        );
+        tl.fromTo(
+          ".silk-3",
+          { x: -70, y: 130, rotation: 0, scale: 1 },
+          { x: 130, y: -130, rotation: 24, scale: 1.16, duration: 45, ease: "sine.inOut" },
+          0,
+        );
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

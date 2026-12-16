@@ -1,0 +1,248 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    .s1-stage {
+      position: absolute;
+      inset: 0;
+    }
+    .s1-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 58%, rgba(66, 12, 14, 0) 30%, rgba(30, 4, 6, 0.55) 100%);
+      pointer-events: none;
+    }
+    .s1-card {
+      position: absolute;
+      inset: 0;
+    }
+    .polaroid {
+      position: absolute;
+      width: 306px;
+      height: 384px;
+      padding: 12px 12px 58px;
+      border-radius: 12px;
+      background: #f7f1e5;
+      box-shadow: 0 34px 70px rgba(12, 0, 1, 0.5), 0 4px 0 rgba(255, 255, 255, 0.25) inset;
+      transform-origin: 50% 70%;
+    }
+    .polaroid img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 5px;
+    }
+    .year-pill {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 11px;
+      display: flex;
+      justify-content: center;
+    }
+    .year-pill span {
+      display: inline-block;
+      padding: 7px 24px;
+      border-radius: 999px;
+      background: #f4e296;
+      color: #420c0e;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+    }
+    #s1-p1 { left: 182px; top: 84px; }
+    #s1-p2 { left: 520px; top: 158px; }
+    #s1-p3 { left: 1098px; top: 154px; }
+    #s1-p4 { left: 1436px; top: 78px; }
+    .s1-line {
+      position: absolute;
+      inset: 0;
+    }
+    .s1-typed {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 712px;
+      display: flex;
+      justify-content: center;
+      padding: 0 90px;
+    }
+    .typed-line {
+      position: relative;
+      display: inline-block;
+      white-space: nowrap;
+      padding-right: 18px;
+    }
+    .typed-text {
+      display: inline-block;
+      color: #f4e296;
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      text-shadow: 0 10px 34px rgba(22, 2, 3, 0.55);
+    }
+    .typed-cursor {
+      position: absolute;
+      right: 0;
+      top: 0.1em;
+      width: 6px;
+      height: 1em;
+      border-radius: 3px;
+      background: #f4e296;
+    }
+    .s1-kicker {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 654px;
+      display: flex;
+      justify-content: center;
+      color: rgba(247, 241, 229, 0.7);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1-heritage" data-width="1920" data-height="1080">
+    <div class="s1-stage" id="s1-stage">
+      <div class="clip s1-card" id="s1-c1" data-start="0" data-duration="9" data-track-index="1">
+        <div class="polaroid" id="s1-p1">
+          <img src="assets/archives/Noel (1).jpg" alt="" />
+          <div class="year-pill"><span>2017</span></div>
+        </div>
+      </div>
+      <div class="clip s1-card" id="s1-c2" data-start="0" data-duration="9" data-track-index="1">
+        <div class="polaroid" id="s1-p2">
+          <img src="assets/archives/2018 (1).jpg" alt="" />
+          <div class="year-pill"><span>2018</span></div>
+        </div>
+      </div>
+      <div class="clip s1-card" id="s1-c3" data-start="0" data-duration="9" data-track-index="1">
+        <div class="polaroid" id="s1-p3">
+          <img src="assets/archives/2021 (2).jpg" alt="" />
+          <div class="year-pill"><span>2019</span></div>
+        </div>
+      </div>
+      <div class="clip s1-card" id="s1-c4" data-start="0" data-duration="9" data-track-index="1">
+        <div class="polaroid" id="s1-p4">
+          <img src="assets/archives/2021 (1).jpg" alt="" />
+          <div class="year-pill"><span>2021</span></div>
+        </div>
+      </div>
+      <div class="s1-vignette"></div>
+
+      <div class="clip s1-line" id="s1-line-a" data-start="0.3" data-duration="3.6" data-track-index="2">
+        <div class="s1-kicker" id="s1-kicker-a">DECOR-ADD · LES SOUVENIRS</div>
+        <div class="s1-typed">
+          <div class="typed-line">
+            <span class="typed-text" id="s1-text-a">Depuis 2017, vous avez adoré habiller vos fêtes.</span>
+            <span class="typed-cursor" id="s1-cursor-a"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="clip s1-line" id="s1-line-b" data-start="4.15" data-duration="4.4" data-track-index="2">
+        <div class="s1-kicker" id="s1-kicker-b">LE TEMPS DES CADRES · 2017 — 2021</div>
+        <div class="s1-typed">
+          <div class="typed-line">
+            <span class="typed-text" id="s1-text-b">Mais avant, il fallait envoyer sa photo... et attendre.</span>
+            <span class="typed-cursor" id="s1-cursor-b"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const cards = [
+        { sel: "#s1-p1", rot: -9, fromRot: -24 },
+        { sel: "#s1-p2", rot: -4, fromRot: -12 },
+        { sel: "#s1-p3", rot: 5, fromRot: 14 },
+        { sel: "#s1-p4", rot: 10, fromRot: 22 },
+      ];
+      cards.forEach(function (card, index) {
+        const isFirst = index === 0;
+        tl.fromTo(
+          card.sel,
+          { opacity: isFirst ? 0.82 : 0, y: isFirst ? 140 : 300, rotation: card.fromRot, scale: isFirst ? 0.8 : 0.7 },
+          {
+            opacity: 1,
+            y: 0,
+            rotation: card.rot,
+            scale: 1,
+            duration: 1.0,
+            ease: "back.out(1.5)",
+          },
+          isFirst ? 0 : 0.22 + index * 0.2,
+        );
+        tl.to(
+          card.sel,
+          { scale: 1.045, duration: 7.1, ease: "sine.inOut" },
+          1.5,
+        );
+      });
+
+      tl.fromTo(
+        "#s1-kicker-a",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+        0.35,
+      );
+      tl.fromTo(
+        "#s1-text-a",
+        { clipPath: "inset(0 100% 0 0)" },
+        { clipPath: "inset(0 0% 0 0)", duration: 2.35, ease: "none" },
+        0.42,
+      );
+      tl.fromTo(
+        "#s1-cursor-a",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.3, repeat: 9, yoyo: true, ease: "steps(1)" },
+        0.42,
+      );
+
+      tl.fromTo(
+        "#s1-kicker-b",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+        4.2,
+      );
+      tl.fromTo(
+        "#s1-text-b",
+        { clipPath: "inset(0 100% 0 0)" },
+        { clipPath: "inset(0 0% 0 0)", duration: 2.55, ease: "none" },
+        4.28,
+      );
+      tl.fromTo(
+        "#s1-cursor-b",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.3, repeat: 12, yoyo: true, ease: "steps(1)" },
+        4.28,
+      );
+
+      tl.to("#s1-stage", { opacity: 0, duration: 0.35, ease: "power2.in" }, 8.55);
+
+      window.__timelines["s1-heritage"] = tl;
+    })();
+  </script>
+</template>

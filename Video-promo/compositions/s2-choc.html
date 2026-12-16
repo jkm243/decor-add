@@ -1,0 +1,233 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    .s2-sweep {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .s2-sweep-bar {
+      position: absolute;
+      left: -560px;
+      top: -320px;
+      width: 1020px;
+      height: 1760px;
+      background: linear-gradient(
+        100deg,
+        rgba(244, 226, 150, 0) 0%,
+        rgba(244, 226, 150, 0.9) 28%,
+        #fff4c7 50%,
+        rgba(244, 226, 150, 0.9) 72%,
+        rgba(244, 226, 150, 0) 100%
+      );
+    }
+    .s2-kw {
+      position: absolute;
+      inset: 0;
+    }
+    .s2-kw-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+    .s2-kicker {
+      color: rgba(247, 241, 229, 0.66);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+    }
+    .s2-kw-text {
+      color: #f4e296;
+      font-size: 196px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.95;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .s2-kw-text em {
+      color: #f7f1e5;
+      font-style: normal;
+    }
+    .s2-live-dot {
+      display: inline-block;
+      width: 34px;
+      height: 34px;
+      margin-right: 26px;
+      border-radius: 50%;
+      background: #f4e296;
+      box-shadow: 0 0 0 12px rgba(244, 226, 150, 0.18);
+      vertical-align: 0.16em;
+    }
+    .s2-logo {
+      position: absolute;
+      inset: 0;
+    }
+    .s2-logo-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .s2-star {
+      color: #f4e296;
+      font-size: 74px;
+      line-height: 1;
+      margin-bottom: 18px;
+    }
+    .s2-word {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      color: #f4e296;
+      font-size: 150px;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 0.95;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .s2-word span {
+      display: inline-block;
+      padding: 4px 28px 10px;
+      border: 4px solid #f4e296;
+      border-radius: 999px;
+      font-size: 78px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .s2-rule {
+      width: 260px;
+      height: 2px;
+      margin: 34px 0 26px;
+      background: rgba(244, 226, 150, 0.55);
+      transform-origin: 50% 50%;
+    }
+    .s2-sub {
+      color: rgba(247, 241, 229, 0.82);
+      font-size: 31px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2-choc" data-width="1920" data-height="1080">
+    <div class="clip s2-sweep" id="s2-sweep" data-start="0" data-duration="0.62" data-track-index="3">
+      <div class="s2-sweep-bar" id="s2-sweep-bar"></div>
+    </div>
+
+    <div class="clip s2-kw" id="s2-kw1" data-start="0.15" data-duration="1.4" data-track-index="1">
+      <div class="s2-kw-inner" id="s2-kw1-inner">
+        <div class="s2-kicker">DECOR-ADD · 2026</div>
+        <div class="s2-kw-text">PLUS <em>BEAU.</em></div>
+      </div>
+    </div>
+
+    <div class="clip s2-kw" id="s2-kw2" data-start="1.55" data-duration="1.4" data-track-index="1">
+      <div class="s2-kw-inner" id="s2-kw2-inner">
+        <div class="s2-kicker">DECOR-ADD · 2026</div>
+        <div class="s2-kw-text">PLUS <em>RAPIDE.</em></div>
+      </div>
+    </div>
+
+    <div class="clip s2-kw" id="s2-kw3" data-start="2.95" data-duration="1.4" data-track-index="1">
+      <div class="s2-kw-inner" id="s2-kw3-inner">
+        <div class="s2-kicker">DECOR-ADD · 2026</div>
+        <div class="s2-kw-text"><span class="s2-live-dot"></span>EN <em>DIRECT.</em></div>
+      </div>
+    </div>
+
+    <div class="clip s2-logo" id="s2-logo" data-start="4.35" data-duration="1.65" data-track-index="2">
+      <div class="s2-logo-inner" id="s2-logo-inner">
+        <div class="s2-star" id="s2-star">✦</div>
+        <div class="s2-word" id="s2-word">DECOR-ADD <span>2026</span></div>
+        <div class="s2-rule" id="s2-rule"></div>
+        <div class="s2-sub" id="s2-sub">Une création JKM Conception</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo(
+        "#s2-sweep-bar",
+        { x: 0, rotation: 10 },
+        { x: 2700, rotation: 10, duration: 0.62, ease: "power3.inOut" },
+        0,
+      );
+
+      const kws = [
+        { sel: "#s2-kw1-inner", start: 0.15, end: 1.55 },
+        { sel: "#s2-kw2-inner", start: 1.55, end: 2.95 },
+        { sel: "#s2-kw3-inner", start: 2.95, end: 4.35 },
+      ];
+      kws.forEach(function (kw) {
+        tl.fromTo(
+          kw.sel,
+          { opacity: 0, scale: 1.32, filter: "blur(18px)" },
+          { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.26, ease: "expo.out" },
+          kw.start + 0.12,
+        );
+        tl.to(
+          kw.sel,
+          { opacity: 0, scale: 0.93, filter: "blur(12px)", duration: 0.12, ease: "power3.in" },
+          kw.end - 0.12,
+        );
+      });
+
+      tl.fromTo(
+        "#s2-star",
+        { opacity: 0, scale: 0.2, rotation: -120 },
+        { opacity: 1, scale: 1, rotation: 0, duration: 0.55, ease: "back.out(1.7)" },
+        4.42,
+      );
+      tl.fromTo(
+        "#s2-word",
+        { opacity: 0, y: 46, filter: "blur(14px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" },
+        4.45,
+      );
+      tl.fromTo(
+        "#s2-rule",
+        { scaleX: 0 },
+        { scaleX: 1, duration: 0.45, ease: "power3.out" },
+        4.56,
+      );
+      tl.fromTo(
+        "#s2-sub",
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" },
+        4.6,
+      );
+      tl.to("#s2-logo-inner", { scale: 1.035, duration: 1.3, ease: "sine.inOut" }, 4.7);
+
+      window.__timelines["s2-choc"] = tl;
+    })();
+  </script>
+</template>

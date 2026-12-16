@@ -1318,14 +1318,15 @@ body { font-size: 15px; }
   pointer-events: none;
 }
 .template-image > img {
-  position: relative;
+  position: absolute;
+  inset: 16px;
   z-index: 1;
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
   max-width: none;
   max-height: none;
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  object-position: center bottom;
   filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .32));
   transition: transform .35s ease;
 }
@@ -1336,6 +1337,11 @@ body { font-size: 15px; }
   .template-card-head { padding: 12px 12px 10px; }
   .template-image-link { padding: 0 12px; }
   .template-image { padding: 14px; }
+  .template-image > img {
+    inset: 14px;
+    width: calc(100% - 28px);
+    height: calc(100% - 28px);
+  }
   .template-frame-guide { inset: 14px; }
 }
 

@@ -1,0 +1,271 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #420c0e;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    /* ---------- Part A : appel à l'action (crème) ---------- */
+    .s5-part-a {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+    }
+    .s5-a-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 82% 10%, rgba(255, 255, 255, 0.28), transparent 44%),
+        radial-gradient(ellipse at 12% 96%, rgba(122, 36, 24, 0.14), transparent 46%),
+        #f4e296;
+    }
+    .s5-a-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 90px;
+      color: #420c0e;
+      text-align: center;
+    }
+    .s5-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: rgba(66, 12, 14, 0.78);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+    }
+    .s5-h {
+      margin-top: 30px;
+      color: #420c0e;
+      font-size: 152px;
+      font-weight: 800;
+      letter-spacing: -0.052em;
+      line-height: 0.9;
+      text-transform: uppercase;
+    }
+    .s5-h .line {
+      display: block;
+    }
+    .s5-h .word {
+      display: inline-block;
+      margin: 0 0.06em;
+    }
+    .s5-h .accent {
+      color: #7a2418;
+    }
+    .s5-url {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      margin-top: 58px;
+    }
+    .s5-url-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 760px;
+      height: 86px;
+      padding: 0 30px;
+      border-radius: 999px;
+      background: #420c0e;
+      color: #f4e296;
+      box-shadow: 0 24px 50px rgba(66, 12, 14, 0.32);
+    }
+    .s5-lock {
+      position: relative;
+      width: 22px;
+      height: 26px;
+      flex: 0 0 22px;
+      border-radius: 5px;
+      background: #f4e296;
+    }
+    .s5-lock::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: -12px;
+      width: 14px;
+      height: 16px;
+      border: 3px solid #f4e296;
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      box-sizing: border-box;
+    }
+    .s5-url-text {
+      display: inline-block;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .s5-url-cursor {
+      display: inline-block;
+      width: 4px;
+      height: 38px;
+      border-radius: 2px;
+      background: #f4e296;
+    }
+    .s5-url-note {
+      color: rgba(66, 12, 14, 0.74);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .s5-wipe {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      background: #420c0e;
+    }
+    /* ---------- Part B : signature JKM Conception (bordeaux) ---------- */
+    .s5-part-b {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      overflow: hidden;
+      background: #420c0e;
+    }
+    .s5-b-glow {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: 1300px;
+      height: 620px;
+      margin-left: -650px;
+      margin-top: -310px;
+      background: radial-gradient(ellipse at center, rgba(227, 174, 98, 0.26), rgba(227, 174, 98, 0) 66%);
+    }
+    .s5-b-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+    }
+    .s5-logo {
+      display: block;
+      width: 760px;
+      height: auto;
+      filter: drop-shadow(0 26px 60px rgba(0, 0, 0, 0.4));
+    }
+    .s5-sign {
+      color: rgba(247, 241, 229, 0.86);
+      font-size: 29px;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      text-align: center;
+    }
+    .s5-sign em {
+      color: #f4e296;
+      font-style: normal;
+      font-weight: 600;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="s5-cta"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[{"id":"siteUrl","type":"string","label":"URL du site","default":"decor-add.com"}]'
+  >
+    <div class="clip s5-part-b" id="s5-part-b" data-start="4" data-duration="3" data-track-index="1">
+      <div class="s5-b-glow" id="s5-b-glow"></div>
+      <div class="s5-b-inner">
+        <img class="s5-logo" id="s5-logo" src="assets/logo-jkm.svg" alt="JKM Conception" />
+        <div class="s5-sign" id="s5-sign">Design • Branding • Expériences Digitales — <em>jkmconception.com</em></div>
+      </div>
+    </div>
+
+    <div class="clip s5-part-a" id="s5-part-a" data-start="0" data-duration="4" data-track-index="2">
+      <div class="s5-a-bg"></div>
+      <div class="s5-a-content">
+        <div class="s5-eyebrow" id="s5-eyebrow">✦ DECOR-ADD · 2026</div>
+        <div class="s5-h" id="s5-h">
+          <span class="line"><span class="word">Crée</span><span class="word">ton</span><span class="word">visuel</span></span>
+          <span class="line"><span class="word accent">gratuitement</span></span>
+        </div>
+        <div class="s5-url" id="s5-url">
+          <div class="s5-url-bar" id="s5-url-bar">
+            <span class="s5-lock" aria-hidden="true"></span>
+            <span class="s5-url-text" id="s5-url-text" data-var-text="siteUrl">decor-add.com</span>
+            <span class="s5-url-cursor" id="s5-url-cursor"></span>
+          </div>
+        </div>
+      </div>
+      <div class="s5-wipe" id="s5-wipe"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* Part A */
+      tl.fromTo("#s5-eyebrow", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.12);
+      tl.fromTo(
+        "#s5-h .word",
+        { opacity: 0, y: 86, filter: "blur(12px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, stagger: 0.09, ease: "expo.out" },
+        0.22,
+      );
+      tl.fromTo(
+        "#s5-url-bar",
+        { opacity: 0, scaleX: 0.72, transformOrigin: "50% 50%" },
+        { opacity: 1, scaleX: 1, duration: 0.55, ease: "expo.out" },
+        1.2,
+      );
+      tl.fromTo(
+        "#s5-url-text",
+        { clipPath: "inset(0 100% 0 0)" },
+        { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "none" },
+        1.58,
+      );
+      tl.fromTo(
+        "#s5-url-cursor",
+        { opacity: 1 },
+        { opacity: 0, duration: 0.28, repeat: 5, yoyo: true, ease: "steps(1)" },
+        1.45,
+      );
+      tl.fromTo("#s5-wipe", { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: "power3.inOut" }, 3.5);
+
+      /* Part B */
+      tl.fromTo(
+        "#s5-logo",
+        { opacity: 0, scale: 0.84, filter: "blur(18px)" },
+        { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.95, ease: "expo.out" },
+        4.08,
+      );
+      tl.fromTo("#s5-b-glow", { opacity: 0.4 }, { opacity: 0.85, duration: 1.4, ease: "sine.out" }, 4.1);
+      tl.fromTo(
+        "#s5-sign",
+        { opacity: 0, y: 26, filter: "blur(8px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.7, ease: "expo.out" },
+        4.62,
+      );
+      tl.to("#s5-logo", { scale: 1.035, duration: 2.0, ease: "sine.inOut" }, 5.05);
+
+      window.__timelines["s5-cta"] = tl;
+    })();
+  </script>
+</template>
