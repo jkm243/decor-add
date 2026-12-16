@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/components/LanguageProvider";
 import { EmailField, PhoneField } from "@/app/components/ContactFields";
@@ -9,23 +10,25 @@ import { DEFAULT_COUNTRY, validateEmail, validatePhone } from "@/app/lib/contact
 export default function RecoveryForm() {
   const { language } = useLanguage();
   const router = useRouter();
+  const isFrench = language === "FR";
+  const pinRef = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
-  const [code, setCode] = useState("");
-  const [requested, setRequested] = useState(false);
-  const [message, setMessage] = useState("");
+  const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function requestCode(event: FormEvent<HTMLFormElement>) {
+  async function accessCreations(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setMessage("");
+    setNotFound(false);
+
     const emailCheck = email ? validateEmail(email, language) : null;
     const phoneCheck = phone ? validatePhone(phoneCountry, phone, language) : null;
     if (!emailCheck && !phoneCheck) {
-      setError(language === "FR" ? "Renseignez un email ou un téléphone." : "Enter an email or a phone number.");
+      setError(isFrench ? "Saisissez votre email ou votre numéro de téléphone." : "Enter your email or phone number.");
       return;
     }
     if (emailCheck && !emailCheck.valid) {
@@ -36,39 +39,31 @@ export default function RecoveryForm() {
       setError(phoneCheck.message ?? "");
       return;
     }
-    setBusy(true);
-    try {
-      const response = await fetch("/api/auth/recovery/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone, countryCode: phoneCountry }),
-      });
-      const result = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(result.error ?? (language === "FR" ? "Impossible d’envoyer le code." : "Could not send the code."));
-      setRequested(true);
-      setMessage(result.message ?? (language === "FR" ? "Si ce profil existe, un code sera envoyé." : "If this profile exists, a code will be sent."));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : language === "FR" ? "Erreur inattendue." : "Unexpected error.");
-    } finally {
-      setBusy(false);
+    if (pin && !/^\d{4}$/.test(pin)) {
+      setError(isFrench ? "Veuillez saisir votre code PIN à 4 chiffres." : "Please enter your 4-digit PIN code.");
+      return;
     }
-  }
 
-  async function verifyCode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
     setBusy(true);
     try {
-      const response = await fetch("/api/auth/recovery/verify", {
+      const response = await fetch("/api/auth/access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone, countryCode: phoneCountry, code }),
+        body: JSON.stringify({ email, phone, countryCode: phoneCountry, pin }),
       });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? (language === "FR" ? "Code invalide." : "Invalid code."));
+      const result = (await response.json()) as { error?: string; pinRequired?: boolean };
+      if (response.status === 404) {
+        setNotFound(true);
+        return;
+      }
+      if (!response.ok) {
+        setError(result.error ?? (isFrench ? "Accès impossible pour le moment." : "Unable to access right now."));
+        if (result.pinRequired) pinRef.current?.focus();
+        return;
+      }
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : language === "FR" ? "Erreur inattendue." : "Unexpected error.");
+      setError(caught instanceof Error ? caught.message : isFrench ? "Erreur inattendue." : "Unexpected error.");
     } finally {
       setBusy(false);
     }
@@ -76,38 +71,64 @@ export default function RecoveryForm() {
 
   return (
     <section className="recovery-card">
-      <p className="eyebrow">{language === "FR" ? "ACCÈS SÉCURISÉ" : "SECURE ACCESS"}</p>
-      <h2>{language === "FR" ? "Retrouvez vos créations." : "Find your creations."}</h2>
-      <p>{language === "FR" ? "Un code à usage unique protège vos photos et vidéos personnelles." : "A one-time code protects your personal photos and videos."}</p>
-      <form className="lead-form" onSubmit={requested ? verifyCode : requestCode}>
-        {!requested ? (
-          <>
-            <EmailField label="Email" value={email} onChange={setEmail} language={language} optionalLabel={language === "FR" ? "ou téléphone" : "or phone"} />
-            <PhoneField
-              label={language === "FR" ? "Téléphone" : "Phone"}
-              countryCode={phoneCountry}
-              national={phone}
-              onCountryChange={setPhoneCountry}
-              onNationalChange={setPhone}
-              language={language}
-              optionalLabel={language === "FR" ? "ou email" : "or email"}
+      <p className="eyebrow">{isFrench ? "ACCÈS SÉCURISÉ" : "SECURE ACCESS"}</p>
+      <h2>{isFrench ? "Retrouvez vos créations." : "Find your creations."}</h2>
+      <p>
+        {isFrench
+          ? "Retrouvez vos photos et vidéos sauvegardées sur cet appareil ou un autre avec l’email ou le téléphone utilisé lors de votre création."
+          : "Find your saved photos and videos on this device or another using the email or phone you used when creating."}
+      </p>
+      <form className="lead-form" onSubmit={accessCreations} noValidate>
+        <EmailField
+          label="Email"
+          value={email}
+          onChange={setEmail}
+          language={language}
+          optionalLabel={isFrench ? "ou téléphone" : "or phone"}
+        />
+        <PhoneField
+          label={isFrench ? "Téléphone" : "Phone"}
+          countryCode={phoneCountry}
+          national={phone}
+          onCountryChange={setPhoneCountry}
+          onNationalChange={setPhone}
+          language={language}
+          optionalLabel={isFrench ? "ou email" : "or email"}
+        />
+        <div className="field">
+          <label htmlFor="access-pin">{isFrench ? "Code PIN (4 chiffres)" : "PIN code (4 digits)"}</label>
+          <div className="field-control">
+            <input
+              id="access-pin"
+              ref={pinRef}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              placeholder="Ex: 2027"
+              value={pin}
+              onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
             />
-          </>
-        ) : (
-          <>
-            <p className="recovery-message">{message}</p>
-            <div className="field">
-              <label htmlFor="recovery-code">{language === "FR" ? "Code à 6 chiffres" : "6-digit code"}</label>
-              <div className="field-control">
-                <input id="recovery-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} />
-                <span className="field-state" aria-hidden="true">#</span>
-              </div>
-            </div>
-          </>
+            <span className="field-state" aria-hidden="true">#</span>
+          </div>
+          <p className="field-hint">
+            {isFrench
+              ? "Requis uniquement si vous avez défini un code PIN lors de la création."
+              : "Required only if you set a PIN code when creating."}
+          </p>
+        </div>
+
+        {notFound && (
+          <p className="recovery-not-found" role="alert">
+            {isFrench ? "Aucune création trouvée pour ces coordonnées. " : "No creations found for these details. "}
+            <Link href="/galerie">{isFrench ? "Créez votre premier visuel dès maintenant !" : "Create your first visual now!"}</Link>
+          </p>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button button-primary lead-submit" disabled={busy} type="submit">
-          {busy ? (language === "FR" ? "Veuillez patienter…" : "Please wait…") : requested ? (language === "FR" ? "Vérifier le code" : "Verify code") : (language === "FR" ? "Recevoir un code" : "Send a code")} <span>↗</span>
+          {busy
+            ? (isFrench ? "Connexion…" : "Signing in…")
+            : (isFrench ? "Accéder à mes créations" : "Access my creations")} <span>↗</span>
         </button>
       </form>
     </section>

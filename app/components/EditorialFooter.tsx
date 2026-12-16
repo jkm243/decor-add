@@ -2,6 +2,18 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import { trackEvent } from "@/app/lib/analytics";
+
+type AgencyTarget = "website" | "email" | "phone";
+
+const JKM_WEBSITE = "https://jkmconception.com";
+const JKM_EMAIL = "contact@jkmconception.com";
+const JKM_PHONE_TEL = "tel:+79614166067";
+const JKM_PHONE_DISPLAY = "+7 961 416-60-67";
+
+function trackAgency(target: AgencyTarget) {
+  trackEvent("jkm_agency_clicked", { target });
+}
 
 export function EditorialCallToAction() {
   const { language } = useLanguage();
@@ -34,9 +46,52 @@ export default function EditorialFooter() {
         <div><p className="eyebrow">{isFrench ? "CAMPAGNE" : "CAMPAIGN"}</p><Link href="/#how-it-works">{isFrench ? "Comment ça marche" : "How it works"}</Link><Link href="/mes-creations">{isFrench ? "Mes créations" : "My creations"}</Link><Link href="/contact">{isFrench ? "Contact & réclamations" : "Contact & complaints"}</Link></div>
         <div><p className="eyebrow">{isFrench ? "RÉSEAUX" : "COMMUNITY"}</p><Link href="/feed">{isFrench ? "Le mur public" : "Community wall"}</Link><Link href="/galerie">{isFrench ? "Tous les cadres" : "All frames"}</Link><Link href="/archives">{isFrench ? "Hall of Fame" : "Hall of Fame"}</Link></div>
       </div>
+
+      <section className="footer-signature" aria-label="JKM Conception">
+        <div className="footer-signature-copy">
+          <p className="footer-signature-kicker">{isFrench ? "SIGNATURE" : "CREDITS"}</p>
+          <p className="footer-signature-line">
+            {isFrench ? (
+              <>Ce projet est une idée créée et réalisée par <strong>JKM Conception</strong> — Studio de Design &amp; Branding.</>
+            ) : (
+              <>This project is an idea created and produced by <strong>JKM Conception</strong> — Design &amp; Branding Studio.</>
+            )}
+          </p>
+          <a
+            className="footer-signature-offer"
+            href={JKM_WEBSITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackAgency("website")}
+          >
+            {isFrench
+              ? "Besoin d'une identité visuelle ou d'une campagne sur mesure ?"
+              : "Need a visual identity or a tailor-made campaign?"}
+          </a>
+        </div>
+        <div className="footer-signature-actions">
+          <a
+            className="footer-signature-cta"
+            href={JKM_WEBSITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackAgency("website")}
+          >
+            {isFrench ? "Découvrir JKM Conception" : "Discover JKM Conception"} <span aria-hidden="true">↗</span>
+          </a>
+          <div className="footer-signature-contact">
+            <a href={`mailto:${JKM_EMAIL}`} onClick={() => trackAgency("email")}>{JKM_EMAIL}</a>
+            <a href={JKM_PHONE_TEL} onClick={() => trackAgency("phone")}>{JKM_PHONE_DISPLAY}</a>
+          </div>
+        </div>
+      </section>
+
       <div className="footer-bottom">
-        <Link className="brand" href="/"><span className="brand-mark">✦</span><span>DECOR<span className="brand-light">-ADD</span></span></Link>
-        <span>© 2026 JKM CONCEPTION</span>
+        <span className="footer-copyright">
+          {isFrench
+            ? "✦ DECOR-ADD © 2026 — UNE CRÉATION JKM CONCEPTION (JKMCONCEPTION.COM)"
+            : "✦ DECOR-ADD © 2026 — A JKM CONCEPTION CREATION (JKMCONCEPTION.COM)"}
+        </span>
         <span>{isFrench ? "FAIT POUR ÊTRE PARTAGÉ" : "MADE TO BE SHARED"}</span>
       </div>
     </footer>

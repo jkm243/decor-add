@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
+import { hashPin, isValidPinFormat } from "@/app/lib/pin";
 import { prisma } from "@/app/lib/prisma";
 import {
   createUserSessionToken,
@@ -15,6 +16,7 @@ type LeadPayload = {
   phone?: unknown;
   countryCode?: unknown;
   consentGiven?: unknown;
+  pin?: unknown;
 };
 
 function trimmed(value: unknown) {
@@ -31,9 +33,21 @@ export async function POST(request: Request) {
 
   const rawEmail = trimmed(payload.email);
   const rawPhone = trimmed(payload.phone);
+  const rawPin = trimmed(payload.pin);
 
   if (!rawEmail && !rawPhone) {
     return NextResponse.json({ error: "Saisissez un email ou un numéro de téléphone." }, { status: 400 });
+  }
+
+  let pin: string | null = null;
+  if (rawPin) {
+    if (!isValidPinFormat(rawPin)) {
+      return NextResponse.json(
+        { error: "Le code PIN doit contenir exactement 4 chiffres." },
+        { status: 400 },
+      );
+    }
+    pin = rawPin;
   }
 
   let email: string | null = null;
@@ -85,16 +99,34 @@ export async function POST(request: Request) {
     );
   }
 
+  // Le code PIN est optionnel : il n'est enregistré que si le profil n'en a pas encore.
+  const existingProfile = sessionUserId
+    ? await prisma.user.findUnique({ where: { id: sessionUserId }, select: { pinHash: true } })
+    : null;
+  const pinHashToSet = pin && !existingProfile?.pinHash ? hashPin(pin) : null;
+
   let user;
   try {
     user = sessionUserId
       ? await prisma.user.update({
           where: { id: sessionUserId },
-          data: { email, phone, consentGiven: true, consentDate: new Date() },
+          data: {
+            email,
+            phone,
+            consentGiven: true,
+            consentDate: new Date(),
+            ...(pinHashToSet ? { pinHash: pinHashToSet } : {}),
+          },
           select: { id: true },
         })
       : await prisma.user.create({
-          data: { email, phone, consentGiven: true, consentDate: new Date() },
+          data: {
+            email,
+            phone,
+            consentGiven: true,
+            consentDate: new Date(),
+            pinHash: pinHashToSet,
+          },
           select: { id: true },
         });
   } catch (error) {

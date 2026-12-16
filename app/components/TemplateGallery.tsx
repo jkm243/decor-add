@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { featuredTemplates } from "@/app/lib/templates";
+import { trackEvent } from "@/app/lib/analytics";
 import { useLanguage } from "@/app/components/LanguageProvider";
 
 type GalleryTemplate = {
@@ -110,23 +111,37 @@ export default function TemplateGallery({ scope = "all" }: { scope?: "home" | "a
       {loadError && <p className="template-load-error" role="status">{language === "FR" ? loadError : "Online frames are unavailable. Default frames are still shown."}</p>}
       {filteredTemplates.length ? (
         <div className={scope === "home" ? "template-grid template-grid-home" : "template-grid"}>
-          {filteredTemplates.map((template, index) => (
-            <article className="template-card" key={template.id}>
-              <Link className="template-image-link" href={`/editor/${encodeURIComponent(template.id)}`} aria-label={`${language === "FR" ? "Personnaliser" : "Personalize"} ${template.title}`}>
-                <div className="template-image">
-                  <Image src={template.image} alt="" width={720} height={1280} unoptimized crossOrigin="anonymous" />
+          {filteredTemplates.map((template, index) => {
+            const editorHref = `/editor/${encodeURIComponent(template.id)}`;
+            const editorLabel = `${language === "FR" ? "Personnaliser" : "Personalize"} ${template.title}`;
+            const trackSelection = () => trackEvent("template_selected", {
+              template_id: template.id,
+              template_title: template.title,
+              category: template.category,
+            });
+            return (
+              <article className="template-card" key={template.id}>
+                <div className="template-card-head">
                   <span className="template-index">{String(index + 1).padStart(2, "0")} / {String(filteredTemplates.length).padStart(2, "0")}</span>
-                  {template.badge && <span className={`template-badge template-badge-${template.badge.toLowerCase()}`}>{badgeLabel(template.badge)}</span>}
-                  <span className="template-open" aria-hidden="true">↗</span>
+                  <span className="template-card-tags">
+                    {template.badge && <span className={`template-badge template-badge-${template.badge.toLowerCase()}`}>{badgeLabel(template.badge)}</span>}
+                    <Link className="template-open" href={editorHref} aria-label={editorLabel} onClick={trackSelection}>↗</Link>
+                  </span>
                 </div>
-              </Link>
-              <div className="template-meta">
-                <div><h3>{template.title}</h3><p>{template.description}</p></div>
-                <span className="template-category">{language === "FR" && template.category === "Nouvel An" ? "NOUVEL AN" : language === "FR" ? template.category.toUpperCase() : categoryLabel(template.category).toUpperCase()}</span>
-                <Link className="template-cta" href={`/editor/${encodeURIComponent(template.id)}`} aria-label={`${language === "FR" ? "Personnaliser" : "Personalize"} ${template.title}`}>↗</Link>
-              </div>
-            </article>
-          ))}
+                <Link className="template-image-link" href={editorHref} aria-label={editorLabel} onClick={trackSelection}>
+                  <div className="template-image">
+                    <span className="template-frame-guide" aria-hidden="true" />
+                    <Image src={template.image} alt="" width={720} height={1280} unoptimized crossOrigin="anonymous" />
+                  </div>
+                </Link>
+                <div className="template-meta">
+                  <div><h3>{template.title}</h3><p>{template.description}</p></div>
+                  <span className="template-category">{language === "FR" && template.category === "Nouvel An" ? "NOUVEL AN" : language === "FR" ? template.category.toUpperCase() : categoryLabel(template.category).toUpperCase()}</span>
+                  <Link className="template-cta" href={editorHref} aria-label={editorLabel} onClick={trackSelection}>↗</Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       ) : (
         <div className="template-empty">{language === "FR" ? "Aucun cadre actif pour le moment. Revenez bientôt découvrir de nouveaux cadres." : "No active frames yet. Come back soon to discover new designs."}</div>

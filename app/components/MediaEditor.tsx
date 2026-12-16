@@ -10,6 +10,7 @@ import { DEFAULT_COUNTRY, validateEmail, validatePhone } from "@/app/lib/contact
 import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
 import { uploadToCloudinary } from "@/app/lib/cloudinary-upload";
 import { readJsonResponse } from "@/app/lib/read-json-response";
+import { trackEvent } from "@/app/lib/analytics";
 
 type Template = {
   id: string;
@@ -51,6 +52,10 @@ const copy = {
     formText: "Renseignez au moins un contact et confirmez votre accord pour la campagne.",
     email: "Email",
     phone: "Téléphone",
+    pinLabel: "Code PIN secret (4 chiffres — optionnel)",
+    pinPlaceholder: "Ex: 2027 (pour retrouver vos créations sur un autre appareil)",
+    pinError: "Le code PIN doit contenir exactement 4 chiffres.",
+    pinHint: "Laissez vide pour un accès direct avec votre email ou téléphone.",
     consent: "J’accepte que ma photo/vidéo soit publiée sur le mur public de la campagne et utilisée par l’organisateur.",
     submit: "Accepter et générer",
     saving: "Enregistrement…",
@@ -87,6 +92,10 @@ const copy = {
     formText: "Enter at least one contact and confirm your campaign consent.",
     email: "Email",
     phone: "Phone",
+    pinLabel: "Secret PIN code (4 digits — optional)",
+    pinPlaceholder: "E.g. 2027 (to find your creations on another device)",
+    pinError: "The PIN code must contain exactly 4 digits.",
+    pinHint: "Leave empty for direct access with your email or phone.",
     consent: "I agree to have my photo/video published on the public campaign wall and used by the organizer.",
     submit: "Agree and generate",
     saving: "Saving…",
@@ -132,6 +141,7 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
+  const [pin, setPin] = useState("");
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -421,6 +431,10 @@ export default function MediaEditor({ template }: { template: Template }) {
       });
       const result = await readJsonResponse<{ creationId?: string; error?: string }>(finalizeResponse);
       if (!finalizeResponse.ok || !result.creationId) throw new Error(result.error ?? t.uploadError);
+      trackEvent("creation_generated", {
+        media_type: media.type === "video" ? "VIDEO" : "IMAGE",
+        template_title: template.title,
+      });
       router.push(`/creation/${result.creationId}`);
     } catch (caught) {
       setError(getErrorMessage(caught, t.uploadError));
@@ -447,15 +461,24 @@ export default function MediaEditor({ template }: { template: Template }) {
       setError(phoneCheck.message ?? t.uploadError);
       return;
     }
+    if (pin && !/^\d{4}$/.test(pin)) {
+      setError(t.pinError);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/auth/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, phone, countryCode: phoneCountry, consentGiven }),
+        body: JSON.stringify({ email, phone, countryCode: phoneCountry, consentGiven, pin }),
       });
       const result = await readJsonResponse<{ error?: string }>(response);
       if (!response.ok) throw new Error(result.error ?? t.uploadError);
+      trackEvent("lead_submitted", {
+        has_email: Boolean(email.trim()),
+        has_phone: Boolean(phone.trim()),
+        has_pin: Boolean(pin),
+      });
       setHasSession(true);
       setLeadOpen(false);
       await generateAndSave();
@@ -577,6 +600,23 @@ export default function MediaEditor({ template }: { template: Template }) {
                 onNationalChange={setPhone}
                 language={language}
               />
+              <div className="field">
+                <label htmlFor="lead-pin">{t.pinLabel}</label>
+                <div className="field-control">
+                  <input
+                    id="lead-pin"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={4}
+                    placeholder={t.pinPlaceholder}
+                    value={pin}
+                    onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                  />
+                  <span className="field-state" aria-hidden="true">#</span>
+                </div>
+                <p className="field-hint">{t.pinHint}</p>
+              </div>
               <label className="consent-row">
                 <input type="checkbox" checked={consentGiven} onChange={(event) => setConsentGiven(event.target.checked)} />
                 <span>{t.consent}</span>

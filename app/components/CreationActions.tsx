@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import { trackEvent } from "@/app/lib/analytics";
 
 type Props = {
   creationId: string;
@@ -32,6 +33,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
       link.href = url;
       link.download = filename;
       link.click();
+      trackEvent("creation_downloaded", { media_type: mediaType });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : language === "FR" ? "Téléchargement impossible." : "Download failed.");
     } finally {
@@ -62,6 +64,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
         title: language === "FR" ? "Mes vœux !" : "My wishes!",
         text: `${language === "FR" ? "Mes vœux de Noël et du Nouvel An" : "My Christmas and New Year wishes"} — ${publicLink}`,
       });
+      trackEvent("social_share_clicked", { platform: "native_share", media_type: mediaType });
       await countShare();
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return;
@@ -78,6 +81,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
       try {
         await navigator.clipboard.writeText(publicLink);
         setError(language === "FR" ? "Lien copié." : "Link copied.");
+        trackEvent("social_share_clicked", { platform: "copy_link", media_type: mediaType });
       } catch {
         setError(language === "FR" ? "Impossible de copier le lien." : "Could not copy the link.");
       }
@@ -87,6 +91,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
       ? `https://wa.me/?text=${encodeURIComponent(text)}`
       : `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicLink)}`;
     window.open(url, "_blank", "noopener,noreferrer");
+    trackEvent("social_share_clicked", { platform: service, media_type: mediaType });
     try {
       await countShare();
     } catch (caught) {

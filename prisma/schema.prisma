@@ -16,8 +16,8 @@ model User {
   role         Role       @default(USER)
   storageUsed  Int        @default(0)
   storageLimit Int        @default(52428800)
+  pinHash      String?
   creations    Creation[]
-  loginCodes   LoginCode[]
   createdAt    DateTime   @default(now())
 }
 
@@ -68,19 +68,6 @@ model ContactMessage {
   handledAt DateTime?
 
   @@index([status, createdAt])
-}
-
-model LoginCode {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  codeHash  String
-  expiresAt DateTime
-  attempts  Int      @default(0)
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
-
-  @@index([userId, createdAt])
 }
 
 enum Role {

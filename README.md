@@ -21,12 +21,28 @@ Les anciennes ressources Vercel Blob ne sont pas copiées automatiquement. Avant
 
 ## Sessions et récupération
 
-Au moment de la sauvegarde, le participant fournit un email et/ou un téléphone et accepte le consentement de campagne. Ces informations sont enregistrées avant l’upload. Les coordonnées sont validées côté navigateur **et** côté API : email complet (un `@`, un domaine et une extension valide, fournisseur connu ou professionnel, domaines jetables et fautes fréquentes refusés) et téléphone composé d’un indicatif pays puis d’un numéro national dont la longueur est vérifiée pour le pays choisi. Le numéro est stocké au format international `+indicatif…`. La session reste dans un cookie HttpOnly signé et sécurisé de 30 jours sur le même appareil; la récupération sur un autre appareil vérifie un code à usage unique envoyé à l’adresse ou au numéro déjà enregistré.
+Au moment de la sauvegarde, le participant fournit un email et/ou un téléphone et accepte le consentement de campagne. Ces informations sont enregistrées avant l’upload. Les coordonnées sont validées côté navigateur **et** côté API : email complet (un `@`, un domaine et une extension valide, fournisseur connu ou professionnel, domaines jetables et fautes fréquentes refusés) et téléphone composé d’un indicatif pays puis d’un numéro national dont la longueur est vérifiée pour le pays choisi. Le numéro est stocké au format international `+indicatif…`.
 
-- Email : configurer `RESEND_API_KEY` et `RECOVERY_EMAIL_FROM`.
-- SMS : configurer `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et `TWILIO_FROM_NUMBER`.
+Lors de la sauvegarde, le participant peut définir un **code PIN secret à 4 chiffres** (optionnel). Il est haché avec `scrypt` (sel aléatoire) et stocké dans `User.pinHash`; il n’est jamais renvoyé en clair. La session reste dans un cookie HttpOnly signé et sécurisé de 30 jours.
+
+Sur `/mes-creations`, aucun code OTP n’est envoyé (ni Resend, ni Twilio) : l’utilisateur saisit l’email ou le téléphone utilisé lors de sa création, complété par son code PIN s’il en a défini un. Si le compte existe et que le PIN correspond (ou si aucun PIN n’a été défini), la session est créée immédiatement et ses créations s’affichent. Sinon, un message l’invite à créer son premier visuel avec un lien vers la galerie.
 
 L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, la modération des créations, la gestion des cadres (ajout, activation, suppression), la liste des participants, l’export CSV des contacts, ainsi que la boîte de réception des messages de contact/réclamation avec changement de statut et export CSV.
+
+## Google Analytics (GA4)
+
+Renseignez `NEXT_PUBLIC_GA_ID` (identifiant de mesure `G-…`) dans `.env` et dans les variables du déploiement. Le composant `GoogleAnalytics` de `@next/third-parties` n’est rendu que lorsque cette variable est définie : aucun script tiers n’est chargé en développement local.
+
+Les événements personnalisés sont envoyés par `trackEvent` (`app/lib/analytics.ts`), qui vérifie la présence de `window.gtag` avant d’appeler `gtag("event", …)` (aucune erreur si GA est bloqué ou absent) :
+
+| Événement | Déclencheur | Paramètres |
+| --- | --- | --- |
+| `template_selected` | clic sur un cadre (accueil ou `/galerie`) | `template_id`, `template_title`, `category` |
+| `lead_submitted` | consentement email/téléphone validé | `has_email`, `has_phone`, `has_pin` |
+| `creation_generated` | export sauvegardé sur Cloudinary/Neon | `media_type`, `template_title` |
+| `creation_downloaded` | téléchargement depuis `/creation/[id]` | `media_type` |
+| `social_share_clicked` | partage natif, WhatsApp, Facebook ou copie de lien | `platform`, `media_type` |
+| `jkm_agency_clicked` | lien site, email ou téléphone JKM Conception dans le footer | `target` |
 
 ## Parcours
 
@@ -35,7 +51,7 @@ L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SEC
 - `/editor/[templateId]` : éditeur Canvas 2D et capture du consentement.
 - `/creation/[id]` : téléchargement et partage natif (si disponible), avec liens de secours.
 - `/feed` : mur public trié du plus récent au plus ancien.
-- `/mes-creations` : médias privés, jauge de stockage, suppression et récupération sécurisée.
+- `/mes-creations` : médias privés, jauge de stockage, suppression et accès direct par email/téléphone (code PIN optionnel).
 - `/archives` : 227 photos souvenirs, visionneuse plein écran, téléchargement et pagination progressive.
 - `/contact` : formulaire de contact/réclamation (nom, email et/ou téléphone validés, sujet, message) reçu directement dans le dashboard admin.
 - `/admin` : tableau de bord privé, messages, modération, cadres et participants.
@@ -44,7 +60,7 @@ Les cadres festifs par défaut sont des SVG transparents originaux; l’administ
 
 ## Messages de contact (migration)
 
-La table `ContactMessage` est créée par la migration `20261211190000_contact_messages`. Si `npx prisma migrate deploy` ne peut pas joindre la base depuis un poste local, le script idempotent `node scripts/apply-contact-migration.js` crée la table, puis `npx prisma migrate resolve --applied 20261211190000_contact_messages` enregistre la migration comme appliquée.
+La table `ContactMessage` est créée par la migration `20261211190000_contact_messages`. La migration `20261216180000_pin_access` ajoute `User.pinHash` et supprime l’ancienne table `LoginCode` (codes OTP). Si `npx prisma migrate deploy` ne peut pas joindre la base depuis un poste local, le script idempotent `node scripts/apply-contact-migration.js` crée la table, puis `npx prisma migrate resolve --applied 20261211190000_contact_messages` enregistre la migration comme appliquée.
 
 ## Validation et déploiement
 
