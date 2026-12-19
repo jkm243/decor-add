@@ -106,8 +106,8 @@ export default function ContactPage() {
               <p className="eyebrow">{isFrench ? "SERVICE CLIENT" : "CLIENT CARE"}</p>
               <h2>{isFrench ? "Un humain vous répond." : "A human replies."}</h2>
               <ul className="contact-list">
-                <li><span>✉</span><div><strong>Email</strong><a href="mailto:hello@decoradd.com">hello@decoradd.com</a></div></li>
-                <li><span>☎</span><div><strong>{isFrench ? "Téléphone" : "Phone"}</strong><a href="tel:+243810000000">+243 81 000 00 00</a></div></li>
+                <li><span>✉</span><div><strong>Email</strong><a href="mailto:contact@jkmconception.com">contact@jkmconception.com</a></div></li>
+                <li><span>☎</span><div><strong>{isFrench ? "Téléphone" : "Phone"}</strong><a href="tel:+79614166067">+7 961 416 60 67</a></div></li>
                 <li><span>◷</span><div><strong>{isFrench ? "Délai de réponse" : "Response time"}</strong><span>{isFrench ? "Sous 24 à 48 heures ouvrées." : "Within 24 to 48 business hours."}</span></div></li>
               </ul>
             </div>
