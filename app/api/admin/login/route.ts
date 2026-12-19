@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, clientIp, RATE_WINDOW_15_MIN } from "@/app/lib/rate-limit";
 import {
   ADMIN_COOKIE,
   createAdminToken,
@@ -8,6 +9,14 @@ import {
 } from "@/app/lib/admin-auth";
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(`admin-login:${clientIp(request)}`, 10, RATE_WINDOW_15_MIN);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives de connexion. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   if (!adminCredentialsConfigured()) {
     return NextResponse.json(
       { error: "L’accès admin n’est pas configuré sur le serveur." },

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bordeaux: #420c0e;
+        --cream: #f4e296;
+        --ink: #f7f1e5;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bordeaux);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bordeaux);
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="25"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="reel"
+        class="scene-host"
+        data-composition-id="reel"
+        data-composition-src="compositions/reel.html"
+        data-start="0"
+        data-duration="21"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="outro-cta"
+        class="scene-host"
+        data-composition-id="outro-cta"
+        data-composition-src="compositions/outro-cta.html"
+        data-start="21"
+        data-duration="2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="outro-jkm"
+        class="scene-host"
+        data-composition-id="outro-jkm"
+        data-composition-src="compositions/outro-jkm.html"
+        data-start="23"
+        data-duration="2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="music-bed"
+        class="clip"
+        src="assets/music.mp3"
+        data-start="0"
+        data-duration="21"
+        data-volume="0.15"
+        data-fade-in="0.4"
+        data-track-index="2"
+      ></audio>
+      <audio
+        id="music-outro"
+        class="clip"
+        src="assets/music.mp3"
+        data-start="21"
+        data-duration="4"
+        data-media-start="21"
+        data-volume="1"
+        data-fade-out="1.6"
+        data-track-index="2"
+      ></audio>
+    </div>
+
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = gsap.timeline({ paused: true });
+      })();
+    </script>
+  </body>
+</html>

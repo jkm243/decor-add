@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { hashPin, isValidPinFormat } from "@/app/lib/pin";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import {
   createUserSessionToken,
   getCurrentUserId,
@@ -24,6 +25,14 @@ function trimmed(value: unknown) {
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(`lead:${clientIp(request)}`, 120, RATE_WINDOW_10_MIN);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Trop de demandes envoyées. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   let payload: LeadPayload;
   try {
     payload = (await request.json()) as LeadPayload;
@@ -103,7 +112,7 @@ export async function POST(request: Request) {
   const existingProfile = sessionUserId
     ? await prisma.user.findUnique({ where: { id: sessionUserId }, select: { pinHash: true } })
     : null;
-  const pinHashToSet = pin && !existingProfile?.pinHash ? hashPin(pin) : null;
+  const pinHashToSet = pin && !existingProfile?.pinHash ? await hashPin(pin) : null;
 
   let user;
   try {

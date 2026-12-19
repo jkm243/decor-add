@@ -24,6 +24,7 @@ export default async function AdminPage() {
     getAdminStats(),
     prisma.creation.findMany({
       orderBy: { createdAt: "desc" },
+      take: 200,
       include: {
         user: { select: { email: true, phone: true } },
         template: { select: { title: true } },

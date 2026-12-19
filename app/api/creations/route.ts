@@ -2,6 +2,7 @@ import { MediaType } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { ensureTemplateRecord } from "@/app/lib/template-data";
 
@@ -18,6 +19,13 @@ export async function POST(request: Request) {
   const userId = await getCurrentUserId();
   if (!userId) {
     return NextResponse.json({ error: "Session expirée. Réenregistrez vos coordonnées." }, { status: 401 });
+  }
+  const finalizeLimit = checkRateLimit(`finalize:${userId}`, 40, RATE_WINDOW_10_MIN);
+  if (!finalizeLimit.allowed) {
+    return NextResponse.json(
+      { error: "Trop d’enregistrements successifs. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(finalizeLimit.retryAfterSec) } },
+    );
   }
 
   let payload: FinalizeRequest;

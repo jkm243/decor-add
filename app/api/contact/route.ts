@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 
 type ContactPayload = {
   name?: unknown;
@@ -19,6 +20,14 @@ function text(value: unknown) {
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(`contact:${clientIp(request)}`, 30, RATE_WINDOW_10_MIN);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Trop de messages envoyés. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   let payload: ContactPayload;
   try {
     payload = (await request.json()) as ContactPayload;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { verifyPin } from "@/app/lib/pin";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import {
   createUserSessionToken,
   sessionSecretConfigured,
@@ -32,6 +33,14 @@ function trimmed(value: unknown) {
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(`access:${clientIp(request)}`, 120, RATE_WINDOW_10_MIN);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+    );
+  }
+
   let payload: AccessPayload;
   try {
     payload = (await request.json()) as AccessPayload;
@@ -99,7 +108,8 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!/^\d{4}$/.test(pin) || !verifyPin(pin, user.pinHash)) {
+    const pinOk = /^\d{4}$/.test(pin) ? await verifyPin(pin, user.pinHash) : false;
+    if (!pinOk) {
       const next = record && record.resetAt > now
         ? { count: record.count + 1, resetAt: record.resetAt }
         : { count: 1, resetAt: now + ATTEMPT_WINDOW_MS };

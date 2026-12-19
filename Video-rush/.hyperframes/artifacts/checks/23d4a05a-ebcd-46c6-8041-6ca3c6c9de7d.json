@@ -1,0 +1,1175 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 1: assets/facecam.mp4 at 0-21s and assets/music.mp3 at 0-21s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#reel-save-btn\" for scale between 14.96s and 14.97s.",
+        "selector": "#reel-save-btn",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Coding\\Html\\Decor-add\\Video-rush\\compositions\\reel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 9 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\Coding\\Html\\Decor-add\\Video-rush\\compositions\\reel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 4
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 12,
+    "warningCount": 11,
+    "infoCount": 3,
+    "findings": [
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 243.66,
+          "top": 1431.52,
+          "right": 522.52,
+          "bottom": 1557.52,
+          "width": 278.86,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "Cette",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 243.66,
+          "y": 1431.52,
+          "width": 278.86,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(1) > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 546.89,
+          "top": 1431.52,
+          "right": 836.33,
+          "bottom": 1557.52,
+          "width": 289.44,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "année",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 546.89,
+          "y": 1431.52,
+          "width": 289.44,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(2) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 163.11,
+          "top": 1525.34,
+          "right": 293.48,
+          "bottom": 1651.34,
+          "width": 130.38,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "on",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 163.11,
+          "y": 1525.34,
+          "width": 130.38,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(2) > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 317.86,
+          "top": 1525.34,
+          "right": 536.19,
+          "bottom": 1651.34,
+          "width": 218.33,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "tape",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 317.86,
+          "y": 1525.34,
+          "width": 218.33,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(2) > span:nth-of-type(3)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 560.56,
+          "top": 1525.34,
+          "right": 916.89,
+          "bottom": 1651.34,
+          "width": 356.33,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "encore",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 560.56,
+          "y": 1525.34,
+          "width": 356.33,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(3) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 304.88,
+          "top": 1619.17,
+          "right": 527.34,
+          "bottom": 1745.17,
+          "width": 222.47,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "plus",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 304.88,
+          "y": 1619.17,
+          "width": 222.47,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 1.389,
+        "selector": "#reel-sub > span:nth-of-type(3) > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 551.72,
+          "top": 1619.17,
+          "right": 775.11,
+          "bottom": 1745.17,
+          "width": 223.39,
+          "height": 126
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "fort",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 5
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 551.72,
+          "y": 1619.17,
+          "width": 223.39,
+          "height": 126
+        },
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 6.944,
+        "selector": "#reel-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 137.74,
+          "top": 1453.39,
+          "right": 209.56,
+          "bottom": 1498.32,
+          "width": 71.82,
+          "height": 44.92
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "2017",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 5,
+          "end": 9.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 137.74,
+          "y": 1453.39,
+          "width": 71.82,
+          "height": 44.92
+        },
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 6.944,
+        "selector": "#reel-c2 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 382.03,
+          "top": 1481.95,
+          "right": 453.74,
+          "bottom": 1522.38,
+          "width": 71.71,
+          "height": 40.43
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "2018",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 5,
+          "end": 9.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 382.03,
+          "y": 1481.95,
+          "width": 71.71,
+          "height": 40.43
+        },
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 6.944,
+        "selector": "#reel-c3 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 624.85,
+          "top": 1469.3,
+          "right": 697.15,
+          "bottom": 1510.93,
+          "width": 72.3,
+          "height": 41.63
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "2019",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 5,
+          "end": 9.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 624.85,
+          "y": 1469.3,
+          "width": 72.3,
+          "height": 41.63
+        },
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 6.944,
+        "selector": "#reel-c4 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 868.24,
+          "top": 1452.61,
+          "right": 942.24,
+          "bottom": 1498.85,
+          "width": 74,
+          "height": 46.23
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "2021",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 5,
+          "end": 9.7
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 868.24,
+          "y": 1452.61,
+          "width": 74,
+          "height": 46.23
+        },
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 18.056,
+        "selector": "#reel-url-title",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 206.89,
+          "top": 1456.91,
+          "right": 873.09,
+          "bottom": 1642.45,
+          "width": 666.2,
+          "height": 185.55
+        },
+        "containerSelector": "div.reel-vignette-bottom",
+        "text": "100 % en direct• sans attendre",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 16,
+          "end": 21
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 206.89,
+          "y": 1456.91,
+          "width": 666.2,
+          "height": 185.55
+        },
+        "firstSeen": 18.056,
+        "lastSeen": 20.833,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          18.056,
+          20.833
+        ]
+      },
+      {
+        "selector": "#reel-pill",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 306.5,
+          "y": 127,
+          "width": 467,
+          "height": 63
+        },
+        "time": 1.389,
+        "rect": {
+          "left": 306.5,
+          "top": 127,
+          "right": 773.5,
+          "bottom": 190,
+          "width": 467,
+          "height": 63
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "✦ Decor-Add 2026",
+        "message": "<div> \"✦ Decor-Add 2026\" is outside the safe area: TikTok (top edge), Instagram Reels (top edge), YouTube Shorts (top edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.389,
+        "lastSeen": 20.833,
+        "occurrences": 8,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167,
+          6.944,
+          9.722,
+          12.5,
+          15.278,
+          18.056,
+          20.833
+        ]
+      },
+      {
+        "selector": "#reel-sub > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 243.66,
+          "y": 1431.52,
+          "width": 592.67,
+          "height": 126
+        },
+        "time": 1.389,
+        "rect": {
+          "left": 243.66,
+          "top": 1431.52,
+          "right": 836.33,
+          "bottom": 1557.52,
+          "width": 592.67,
+          "height": 126
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Cette année",
+        "message": "<span> \"Cette année\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "selector": "#reel-sub > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 163.11,
+          "y": 1525.34,
+          "width": 753.78,
+          "height": 126
+        },
+        "time": 1.389,
+        "rect": {
+          "left": 163.11,
+          "top": 1525.34,
+          "right": 916.89,
+          "bottom": 1651.34,
+          "width": 753.78,
+          "height": 126
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "on tape encore",
+        "message": "<span> \"on tape encore\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "selector": "#reel-sub > span:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 304.88,
+          "y": 1619.17,
+          "width": 470.23,
+          "height": 126
+        },
+        "time": 1.389,
+        "rect": {
+          "left": 304.88,
+          "top": 1619.17,
+          "right": 775.11,
+          "bottom": 1745.17,
+          "width": 470.23,
+          "height": 126
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "plus fort",
+        "message": "<span> \"plus fort\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.389,
+        "lastSeen": 4.167,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          1.389,
+          4.167
+        ]
+      },
+      {
+        "selector": "#reel-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 137.74,
+          "y": 1453.39,
+          "width": 71.82,
+          "height": 44.93
+        },
+        "time": 6.944,
+        "rect": {
+          "left": 137.74,
+          "top": 1453.39,
+          "right": 209.56,
+          "bottom": 1498.32,
+          "width": 71.82,
+          "height": 44.93
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "2017",
+        "message": "<span> \"2017\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "selector": "#reel-c2 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 382.03,
+          "y": 1481.95,
+          "width": 71.71,
+          "height": 40.43
+        },
+        "time": 6.944,
+        "rect": {
+          "left": 382.03,
+          "top": 1481.95,
+          "right": 453.74,
+          "bottom": 1522.38,
+          "width": 71.71,
+          "height": 40.43
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "2018",
+        "message": "<span> \"2018\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "selector": "#reel-c3 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 624.85,
+          "y": 1469.3,
+          "width": 72.3,
+          "height": 41.63
+        },
+        "time": 6.944,
+        "rect": {
+          "left": 624.85,
+          "top": 1469.3,
+          "right": 697.15,
+          "bottom": 1510.93,
+          "width": 72.3,
+          "height": 41.63
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "2019",
+        "message": "<span> \"2019\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "selector": "#reel-c4 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 868.24,
+          "y": 1452.61,
+          "width": 74,
+          "height": 46.24
+        },
+        "time": 6.944,
+        "rect": {
+          "left": 868.24,
+          "top": 1452.61,
+          "right": 942.24,
+          "bottom": 1498.85,
+          "width": 74,
+          "height": 46.24
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "2021",
+        "message": "<span> \"2021\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 6.944,
+        "lastSeen": 6.944,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          6.944
+        ]
+      },
+      {
+        "selector": "#reel-url-title",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 206.89,
+          "y": 1456.91,
+          "width": 666.2,
+          "height": 185.54
+        },
+        "time": 18.056,
+        "rect": {
+          "left": 206.89,
+          "top": 1456.91,
+          "right": 873.09,
+          "bottom": 1642.45,
+          "width": 666.2,
+          "height": 185.54
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "100 % en direct• sans attendre",
+        "message": "<div> \"100 % en direct• sans attendre\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.056,
+        "lastSeen": 20.833,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          18.056,
+          20.833
+        ]
+      },
+      {
+        "selector": "#reel-url-text",
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 206,
+          "y": 1684.5,
+          "width": 469.59,
+          "height": 63
+        },
+        "time": 18.056,
+        "rect": {
+          "left": 206,
+          "top": 1684.5,
+          "right": 675.59,
+          "bottom": 1747.5,
+          "width": 469.59,
+          "height": 63
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "decor-add.vercel.app",
+        "message": "<span> \"decor-add.vercel.app\" is outside the safe area: TikTok (bottom edge), Instagram Reels (bottom edge), YouTube Shorts (bottom edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 18.056,
+        "lastSeen": 20.833,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          18.056,
+          20.833
+        ]
+      },
+      {
+        "selector": "#outro-b-sign",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outro-jkm.html",
+        "bbox": {
+          "x": 9.55,
+          "y": 1113.25,
+          "width": 1060.9,
+          "height": 46
+        },
+        "time": 23.611,
+        "rect": {
+          "left": 9.55,
+          "top": 1113.25,
+          "right": 1070.45,
+          "bottom": 1159.25,
+          "width": 1060.9,
+          "height": 46
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "Design • Branding • Expériences Digitales — jkmc",
+        "message": "<div> \"Design • Branding • Expériences Digitales — jkmc\" is outside the safe area: TikTok (left and right edges), Instagram Reels (left and right edges), YouTube Shorts (left and right edges).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 23.611,
+        "lastSeen": 23.611,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          23.611
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 15.278,
+        "selector": "#reel-pill",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 306.5,
+          "top": 127,
+          "right": 773.5,
+          "bottom": 190,
+          "width": 467,
+          "height": 63
+        },
+        "containerSelector": "#reel-flash",
+        "text": "✦ Decor-Add 2026",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 0,
+          "end": 21
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 306.5,
+          "y": 127,
+          "width": 467,
+          "height": 63
+        },
+        "firstSeen": 15.278,
+        "lastSeen": 15.278,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.278
+        ]
+      },
+      {
+        "code": "canvas_covered",
+        "severity": "info",
+        "time": 15.278,
+        "selector": "#reel > div:nth-of-type(1)",
+        "message": "An opaque element covers the canvas above every other visible clip, so the frame shows only it.",
+        "rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "fixHint": "Move the full-frame element below the content (earlier in the DOM or a lower z-index / track), or mark a deliberate full-frame card with data-layout-allow-occlusion.",
+        "dataAttributes": {
+          "data-hf-inner-root": "true",
+          "data-hf-authored-id": "root",
+          "data-width": "1080",
+          "data-height": "1920"
+        },
+        "sourceFile": "compositions/reel.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        "firstSeen": 15.278,
+        "lastSeen": 15.278,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          15.278
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 23.611,
+        "selector": "#outro-b-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": -110,
+          "top": 573.19,
+          "right": 1190,
+          "bottom": 1193.19,
+          "width": 1300,
+          "height": 620
+        },
+        "containerSelector": "#outro-b-clip",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1080,
+          "bottom": 1920,
+          "width": 1080,
+          "height": 1920
+        },
+        "overflow": {
+          "left": 110,
+          "right": 110
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/outro-jkm.html",
+        "bbox": {
+          "x": -110,
+          "y": 573.19,
+          "width": 1300,
+          "height": 620
+        },
+        "firstSeen": 23.611,
+        "lastSeen": 23.611,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          23.611
+        ]
+      }
+    ],
+    "duration": 25,
+    "samples": [
+      1.389,
+      4.167,
+      6.944,
+      9.722,
+      12.5,
+      15.278,
+      18.056,
+      20.833,
+      23.611
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 26,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.389,
+      6.944,
+      12.5,
+      18.056,
+      23.611
+    ],
+    "checked": 18,
+    "passed": 18
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "The film's last line \"Design • Branding • Expériences Digitales — jkmconception...\" (6 words) is on screen 1.43 s (±0.01 s), under the 2.00 s a closing line needs: hold it about 0.5 s + 0.3 s a word and at least 2 s before the film ends; see references/motion.md.",
+        "text": "Design • Branding • Expériences Digitales — jkmconception.com",
+        "selector": "#outro-b-sign",
+        "dataAttributes": {},
+        "sourceFile": "compositions/outro-jkm.html",
+        "bbox": {
+          "x": 9.55,
+          "y": 1113.25,
+          "width": 1060.9,
+          "height": 46
+        },
+        "time": 23.57,
+        "words": 6,
+        "seconds": 1.434,
+        "floorSeconds": 2,
+        "measured": [
+          {
+            "time": 23.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 23.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 23.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 23.625,
+            "opacity": 0.78,
+            "heightPx": 46
+          },
+          {
+            "time": 23.75,
+            "opacity": 0.98,
+            "heightPx": 46
+          },
+          {
+            "time": 23.875,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 24,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 24.5,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 24.625,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 24.75,
+            "opacity": 1,
+            "heightPx": 46
+          },
+          {
+            "time": 24.875,
+            "opacity": 1,
+            "heightPx": 46
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 200
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

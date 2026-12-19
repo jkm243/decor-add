@@ -29,6 +29,15 @@ Sur `/mes-creations`, aucun code OTP n’est envoyé (ni Resend, ni Twilio) : l�
 
 L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, la modération des créations, la gestion des cadres (ajout, activation, suppression), la liste des participants, l’export CSV des contacts, ainsi que la boîte de réception des messages de contact/réclamation avec changement de statut et export CSV.
 
+## Performance & sécurité (pic de lancement)
+
+- **Cache public** : `/api/templates` et `/api/feed` sont mis en cache côté serveur (Data Cache Next, `unstable_cache`) et côté CDN (`Cache-Control: public, s-maxage=…, stale-while-revalidate=…`). La fiche d'un cadre (`/editor/[templateId]`) est également mise en cache avec le tag `templates`, invalidé automatiquement depuis l'admin lors d'un ajout, d'une activation ou d'une suppression de cadre.
+- **Base de données** : client Prisma réutilisé entre les requêtes, `connection_limit=1`, `pool_timeout=10` et `pgbouncer=true` automatiquement ajoutés pour les hôtes Neon `-pooler` ; pages admin limitées aux 200 dernières créations / 100 derniers messages / 60 derniers participants.
+- **Sessions** : `/api/auth/session` valide uniquement le cookie signé (plus de requête base à chaque ouverture de l'éditeur). PIN hachés/vérifiés avec `scrypt` asynchrone.
+- **Limitation de débit** (en mémoire, par IP ou utilisateur) : consentement 120/10 min, accès/PIN 120/10 min, contact 30/10 min, connexion admin 10/15 min, signatures de téléversement 40/10 min par utilisateur, finalisation 40/10 min, téléchargements 120/10 min. Middleware : toute requête API annonçant plus de 1 Mo est rejetée en 413.
+- **En-têtes de sécurité** : CSP (en production), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `X-Robots-Tag: noindex` sur `/api`, `poweredByHeader` désactivé. COOP/COEP conservés pour FFmpeg.wasm.
+- **Images** : cache optimiseur porté à 30 jours, sortie WebP uniquement, tailles d'appareils ajustées.
+
 ## Google Analytics (GA4)
 
 Renseignez `NEXT_PUBLIC_GA_ID` (identifiant de mesure `G-…`) dans `.env` et dans les variables du déploiement. Le composant `GoogleAnalytics` de `@next/third-parties` n’est rendu que lorsque cette variable est définie : aucun script tiers n’est chargé en développement local.

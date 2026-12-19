@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
 import { getCloudinary, CloudinaryNotConfiguredError } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { ensureTemplateRecord } from "@/app/lib/template-data";
 
@@ -39,6 +40,13 @@ export async function POST(request: Request) {
       if (!(await hasAdminSession())) {
         return NextResponse.json({ error: "Accès interdit." }, { status: 401 });
       }
+      const adminLimit = checkRateLimit(`sign-template:${clientIp(request)}`, 30, RATE_WINDOW_10_MIN);
+      if (!adminLimit.allowed) {
+        return NextResponse.json(
+          { error: "Trop de préparations de téléversement. Réessayez dans quelques minutes." },
+          { status: 429, headers: { "Retry-After": String(adminLimit.retryAfterSec) } },
+        );
+      }
       if (
         payload.contentType !== "image/png" ||
         !isValidFileSize(payload.fileSize, MAX_TEMPLATE_BYTES)
@@ -67,6 +75,15 @@ export async function POST(request: Request) {
     const userId = await getCurrentUserId();
     if (!userId) {
       return NextResponse.json({ error: "Connectez-vous avant d’enregistrer votre création." }, { status: 401 });
+    }
+    const userLimit = checkRateLimit(`sign:${userId}`, 40, RATE_WINDOW_10_MIN);
+    const ipLimit = checkRateLimit(`sign-ip:${clientIp(request)}`, 200, RATE_WINDOW_10_MIN);
+    if (!userLimit.allowed || !ipLimit.allowed) {
+      const retry = Math.max(userLimit.retryAfterSec, ipLimit.retryAfterSec);
+      return NextResponse.json(
+        { error: "Trop de préparations de téléversement. Réessayez dans quelques minutes." },
+        { status: 429, headers: { "Retry-After": String(retry) } },
+      );
     }
     if (
       typeof payload.templateId !== "string" ||

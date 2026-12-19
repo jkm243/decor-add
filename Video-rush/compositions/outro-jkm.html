@@ -1,0 +1,95 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #420c0e;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    .outro-b-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #420c0e;
+    }
+    .outro-b-glow {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: 1300px;
+      height: 620px;
+      margin-left: -650px;
+      margin-top: -310px;
+      background: radial-gradient(ellipse at center, rgba(227, 174, 98, 0.28), rgba(227, 174, 98, 0) 66%);
+    }
+    .outro-b-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+    }
+    .outro-b-logo {
+      display: block;
+      width: 800px;
+      height: auto;
+      filter: drop-shadow(0 26px 60px rgba(0, 0, 0, 0.4));
+    }
+    .outro-b-sign {
+      color: rgba(247, 241, 229, 0.88);
+      font-size: 34px;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .outro-b-sign em {
+      color: #f4e296;
+      font-style: normal;
+      font-weight: 600;
+    }
+  </style>
+
+  <div id="root" data-composition-id="outro-jkm" data-width="1080" data-height="1920">
+    <div class="clip outro-b-clip" id="outro-b-clip" data-start="0" data-duration="2" data-track-index="1">
+      <div class="outro-b-glow" id="outro-b-glow" data-layout-allow-overflow></div>
+      <div class="outro-b-inner">
+        <img class="outro-b-logo" id="outro-b-logo" src="assets/logo-jkm.svg" alt="JKM Conception" />
+        <div class="outro-b-sign" id="outro-b-sign">Design • Branding • Expériences Digitales<br /><em>jkmconception.com</em></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(
+        "#outro-b-logo",
+        { opacity: 0, scale: 0.84, filter: "blur(18px)" },
+        { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.55, ease: "expo.out" },
+        0.05,
+      );
+      tl.fromTo("#outro-b-glow", { opacity: 0.4 }, { opacity: 0.85, duration: 0.9, ease: "sine.out" }, 0.05);
+      tl.fromTo(
+        "#outro-b-sign",
+        { opacity: 0, y: 26, filter: "blur(8px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" },
+        0.5,
+      );
+      tl.to("#outro-b-logo", { scale: 1.035, duration: 1.2, ease: "sine.inOut" }, 0.6);
+      window.__timelines["outro-jkm"] = tl;
+    })();
+  </script>
+</template>

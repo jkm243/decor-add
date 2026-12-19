@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
 import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
       },
       select: { id: true },
     });
+    revalidateTag("templates");
     return NextResponse.json({ templateId: template.id }, { status: 201 });
   } catch (error) {
     if (error instanceof CloudinaryNotConfiguredError) {

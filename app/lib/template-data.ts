@@ -1,8 +1,21 @@
 import { Prisma } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/app/lib/prisma";
 import { featuredTemplates } from "@/app/lib/templates";
 
-export async function findActiveTemplate(id: string) {
+type TemplateLookup = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  description: string;
+  overlayUrl: string;
+  isActive?: boolean;
+  image?: string;
+  setupWarning?: string;
+};
+
+async function loadTemplate(id: string): Promise<TemplateLookup | null> {
   let record;
   try {
     record = await prisma.template.findFirst({
@@ -24,6 +37,16 @@ export async function findActiveTemplate(id: string) {
 
   if (record) return record.isActive ? { ...record, image: record.overlayUrl } : null;
   return featuredTemplates.find((template) => template.id === id || template.slug === id) ?? null;
+}
+
+/** Cache partagé : la fiche d'un cadre n'est relue en base qu'une fois par fenêtre. */
+const getTemplateCached = unstable_cache(loadTemplate, ["decoradd-template-v1"], {
+  revalidate: 120,
+  tags: ["templates"],
+});
+
+export async function findActiveTemplate(id: string) {
+  return getTemplateCached(id);
 }
 
 export async function ensureTemplateRecord(id: string) {

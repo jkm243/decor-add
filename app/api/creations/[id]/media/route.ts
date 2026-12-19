@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
 import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
+import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import { getCurrentUserId } from "@/app/lib/user-session";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,13 @@ export async function GET(
 
   const download = new URL(request.url).searchParams.get("download") === "1";
   if (download) {
+    const limit = checkRateLimit(`download:${clientIp(request)}`, 120, RATE_WINDOW_10_MIN);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Trop de téléchargements successifs. Réessayez dans quelques minutes." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+      );
+    }
     await prisma.creation.update({
       where: { id: creation.id },
       data: { downloadCount: { increment: 1 } },

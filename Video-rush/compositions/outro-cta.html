@@ -1,0 +1,157 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #420c0e;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    .outro-a-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 82% 10%, rgba(255, 255, 255, 0.28), transparent 44%),
+        radial-gradient(ellipse at 12% 96%, rgba(122, 36, 24, 0.14), transparent 46%),
+        #f4e296;
+    }
+    .outro-a-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 70px;
+      color: #420c0e;
+      text-align: center;
+    }
+    .outro-a-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: rgba(66, 12, 14, 0.78);
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+    }
+    .outro-a-h {
+      margin-top: 36px;
+      color: #420c0e;
+      font-size: 126px;
+      font-weight: 800;
+      letter-spacing: -0.052em;
+      line-height: 0.92;
+      text-transform: uppercase;
+    }
+    .outro-a-h .line {
+      display: block;
+    }
+    .outro-a-h .word {
+      display: inline-block;
+      margin: 0 0.04em;
+    }
+    .outro-a-h .accent {
+      color: #7a2418;
+    }
+    .outro-a-url {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 860px;
+      height: 114px;
+      margin-top: 62px;
+      padding: 0 34px;
+      border-radius: 999px;
+      background: #420c0e;
+      color: #f4e296;
+      box-shadow: 0 26px 56px rgba(66, 12, 14, 0.34);
+    }
+    .outro-a-lock {
+      position: relative;
+      width: 26px;
+      height: 30px;
+      flex: 0 0 26px;
+      border-radius: 5px;
+      background: #f4e296;
+    }
+    .outro-a-lock::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: -14px;
+      width: 18px;
+      height: 20px;
+      border: 3px solid #f4e296;
+      border-bottom: 0;
+      border-radius: 11px 11px 0 0;
+    }
+    .outro-a-url-text {
+      display: inline-block;
+      font-size: 50px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .outro-a-cursor {
+      display: inline-block;
+      width: 5px;
+      height: 52px;
+      border-radius: 3px;
+      background: #f4e296;
+    }
+  </style>
+
+  <div id="root" data-composition-id="outro-cta" data-width="1080" data-height="1920">
+    <div class="clip outro-a-clip" id="outro-a-clip" data-start="0" data-duration="2" data-track-index="1">
+      <div class="outro-a-content" id="outro-a-content">
+        <div class="outro-a-eyebrow" id="outro-a-eyebrow">✦ Decor-Add 2026</div>
+        <div class="outro-a-h" id="outro-a-h">
+          <span class="line"><span class="word">Crée</span><span class="word">ton</span></span>
+          <span class="line"><span class="word">visuel</span></span>
+          <span class="line"><span class="word accent">gratuitement</span></span>
+        </div>
+        <div class="outro-a-url" id="outro-a-url">
+          <span class="outro-a-lock" aria-hidden="true"></span>
+          <span class="outro-a-url-text" id="outro-a-url-text">decor-add.com</span>
+          <span class="outro-a-cursor" id="outro-a-cursor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#outro-a-eyebrow", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0.03);
+      tl.fromTo(
+        "#outro-a-h .word",
+        { opacity: 0, y: 76, filter: "blur(12px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.42, stagger: 0.06, ease: "expo.out" },
+        0.08,
+      );
+      tl.fromTo(
+        "#outro-a-url",
+        { opacity: 0, scaleX: 0.78, transformOrigin: "50% 50%" },
+        { opacity: 1, scaleX: 1, duration: 0.36, ease: "expo.out" },
+        0.42,
+      );
+      tl.fromTo("#outro-a-url-text", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.55, ease: "none" }, 0.58);
+      tl.fromTo("#outro-a-cursor", { opacity: 1 }, { opacity: 0, duration: 0.22, repeat: 3, yoyo: true, ease: "steps(1)" }, 0.5);
+      tl.to("#outro-a-content", { scale: 1.025, duration: 1.4, ease: "sine.inOut", transformOrigin: "50% 50%" }, 0.5);
+      window.__timelines["outro-cta"] = tl;
+    })();
+  </script>
+</template>

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/app/lib/admin-auth";
 import { deleteCloudinaryAsset, CloudinaryNotConfiguredError } from "@/app/lib/cloudinary";
@@ -25,6 +26,7 @@ export async function PATCH(
       where: { id: context.params.id },
       data: { isActive: payload.isActive },
     });
+    revalidateTag("templates");
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       return NextResponse.json({ error: "Cadre introuvable." }, { status: 404 });
@@ -62,6 +64,7 @@ export async function DELETE(
       await deleteCloudinaryAsset(template.publicId, "image");
     }
     await prisma.template.delete({ where: { id: template.id } });
+    revalidateTag("templates");
   } catch (error) {
     if (error instanceof CloudinaryNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
