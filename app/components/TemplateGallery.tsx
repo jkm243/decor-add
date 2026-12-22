@@ -50,7 +50,9 @@ export default function TemplateGallery({ scope = "all" }: { scope?: "home" | "a
         setTemplates(records.map((record) => ({
           id: record.id,
           title: record.title,
-          category: record.category,
+          category: typeof record.category === "string" && record.category.trim()
+            ? record.category
+            : "Fêtes",
           description: record.description,
           image: record.image ?? record.overlayUrl ?? "",
           creationCount: record.creationCount ?? 0,

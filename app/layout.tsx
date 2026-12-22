@@ -23,6 +23,7 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://decor-add.com"),
+  icons: { icon: "/icon.svg" },
   title: "DecorAdd 2026 — Créez vos vœux de Noël & Nouvel An en photo et vidéo",
   description:
     "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
