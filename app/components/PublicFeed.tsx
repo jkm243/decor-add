@@ -4,23 +4,24 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import type { PublicFeedItem } from "@/app/lib/public-data";
 
-type FeedCreation = {
-  id: string;
-  mediaType: "IMAGE" | "VIDEO";
-  mediaUrl: string;
-  previewUrl: string;
-  templateTitle: string;
-  createdAt: string;
-};
+type FeedCreation = PublicFeedItem;
 
-export default function PublicFeed({ compact = false }: { compact?: boolean }) {
+export default function PublicFeed({
+  compact = false,
+  initialItems,
+}: {
+  compact?: boolean;
+  initialItems?: FeedCreation[];
+}) {
   const { language } = useLanguage();
-  const [items, setItems] = useState<FeedCreation[]>([]);
+  const [items, setItems] = useState<FeedCreation[]>(initialItems ?? []);
   const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initialItems));
 
   useEffect(() => {
+    if (initialItems) return;
     let active = true;
     void fetch("/api/feed", { cache: "no-store" })
       .then(async (response) => {
@@ -37,10 +38,10 @@ export default function PublicFeed({ compact = false }: { compact?: boolean }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialItems]);
 
-  const visibleItems = compact ? items.slice(0, 6) : items;
-  if (!loaded) return <p className="feed-empty">{language === "FR" ? "Chargement des créations…" : "Loading creations…"}</p>;
+  const visibleItems = compact ? items.slice(0, 8) : items;
+  if (!loaded) return null;
 
   return (
     <div className="public-feed-wrap">
@@ -58,9 +59,17 @@ export default function PublicFeed({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       ) : (
-        <p className="feed-empty">{language === "FR" ? "Les premières créations publiques apparaîtront ici. Créez la vôtre !" : "The first public creations will appear here. Make yours!"}</p>
+        <div className="feed-empty feed-empty-invite">
+          <span aria-hidden="true">✦</span>
+          <p>{language === "FR"
+            ? "Les portes viennent d’ouvrir ! Sois le premier à afficher ton visuel sur le mur de la campagne."
+            : "The doors have just opened! Be the first to feature your visual on the campaign wall."}</p>
+          <Link className="button button-primary" href="/galerie">
+            {language === "FR" ? "Découvrir la galerie" : "Explore the gallery"} <span>↗</span>
+          </Link>
+        </div>
       )}
-      {compact && items.length > 6 && <Link className="feed-more" href="/feed">{language === "FR" ? "Voir tout le mur" : "View the full wall"} ↗</Link>}
+      {compact && items.length > 8 && <Link className="feed-more" href="/feed">{language === "FR" ? "Voir tout le mur" : "View the full wall"} ↗</Link>}
     </div>
   );
 }

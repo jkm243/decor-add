@@ -40,9 +40,6 @@ export default function SiteHeader({ active }: { active?: string }) {
             {link.label}
           </Link>
         ))}
-        <Link className="nav-admin-link" href="/admin/login" onClick={() => setMenuOpen(false)}>
-          {language === "FR" ? "Administration" : "Admin"}
-        </Link>
       </nav>
       <div className="header-actions">
         <LanguageSwitcher />

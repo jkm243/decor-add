@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { Metadata } from "next";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { LanguageProvider } from "@/app/components/LanguageProvider";
@@ -22,9 +22,52 @@ const manrope = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "DecorAdd — Vos vœux de Noël et du Nouvel An",
+  metadataBase: new URL("https://decor-add.com"),
+  title: "DecorAdd 2026 — Créez vos vœux de Noël & Nouvel An en photo et vidéo",
   description:
-    "Personnalisez et partagez vos photos et vidéos avec les cadres festifs de la campagne.",
+    "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
+  keywords: [
+    "cadre photo noël 2026",
+    "vœux nouvel an 2027",
+    "montage vidéo fêtes en ligne",
+    "decor-add",
+    "JKM Conception",
+  ],
+  openGraph: {
+    title: "DecorAdd 2026 — Créez vos vœux de Noël & Nouvel An en photo et vidéo",
+    description:
+      "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
+    url: "https://decor-add.com",
+    siteName: "DecorAdd by JKM Conception",
+    locale: "fr_FR",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "DecorAdd 2026 — Créez vos vœux de Noël & Nouvel An en photo et vidéo",
+    description:
+      "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "DecorAdd",
+  url: "https://decor-add.com",
+  applicationCategory: "MultimediaApplication",
+  operatingSystem: "All",
+  browser: "Requires JavaScript. Requires HTML5 canvas.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  creator: {
+    "@type": "Organization",
+    name: "JKM Conception",
+    url: "https://jkmconception.com",
+  },
 };
 
 export default function RootLayout({
@@ -40,6 +83,10 @@ export default function RootLayout({
         <noscript>
           <style>{`[data-reveal]{opacity:1 !important;transform:none !important}`}</style>
         </noscript>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <LanguageProvider>
           <ScrollReveal />
           {children}

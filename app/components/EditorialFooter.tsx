@@ -19,7 +19,7 @@ export function EditorialCallToAction() {
   const { language } = useLanguage();
   return (
     <section className="editorial-cta">
-      <p className="eyebrow">{language === "FR" ? "[03] À VOUS DE JOUER" : "[03] YOUR TURN"}</p>
+      <p className="eyebrow">{language === "FR" ? "[05] À VOUS DE JOUER" : "[05] YOUR TURN"}</p>
       <h2>{language === "FR" ? "PRÊT À CRÉER TON VISUEL ?" : "READY TO MAKE YOURS?"}</h2>
       <p>{language === "FR" ? "Un cadre, une photo, un souvenir à partager." : "One frame, one photo, a memory worth sharing."}</p>
       <Link className="button button-dark" href="/#templates">
@@ -92,7 +92,12 @@ export default function EditorialFooter() {
             ? "✦ DECOR-ADD © 2026 — UNE CRÉATION JKM CONCEPTION (JKMCONCEPTION.COM)"
             : "✦ DECOR-ADD © 2026 — A JKM CONCEPTION CREATION (JKMCONCEPTION.COM)"}
         </span>
-        <span>{isFrench ? "FAIT POUR ÊTRE PARTAGÉ" : "MADE TO BE SHARED"}</span>
+        <div className="footer-bottom-links">
+          <span>{isFrench ? "FAIT POUR ÊTRE PARTAGÉ" : "MADE TO BE SHARED"}</span>
+          <Link className="footer-admin-link" href="/admin/login" aria-label={isFrench ? "Administration" : "Administration"}>
+            Admin
+          </Link>
+        </div>
       </div>
     </footer>
   );
