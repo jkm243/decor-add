@@ -32,6 +32,10 @@ async function loadTemplate(id: string): Promise<TemplateLookup | null> {
         ? { ...fallback, setupWarning: "La base doit être migrée avant de pouvoir enregistrer des créations." }
         : null;
     }
+    // Base momentanément injoignable : on garde l'éditeur utilisable avec un
+    // cadre de secours plutôt que de renvoyer une erreur 500 à l'utilisateur.
+    const fallback = featuredTemplates.find((template) => template.id === id || template.slug === id);
+    if (fallback) return fallback;
     throw error;
   }
 

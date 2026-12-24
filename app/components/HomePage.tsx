@@ -110,7 +110,7 @@ export default function HomePage({ initialFeedItems }: { initialFeedItems: Publi
             controls
             playsInline
             preload="metadata"
-            poster="/decor-flyer.png"
+            poster="/videos/demo-tutoriel-poster.jpg"
           >
             <source src="/videos/demo-tutoriel.mp4" type="video/mp4" />
           </video>

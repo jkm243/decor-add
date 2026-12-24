@@ -6,8 +6,10 @@ const globalForPrisma = globalThis as typeof globalThis & {
 
 /**
  * En serverless (Vercel), chaque instance garde peu de connexions : on force
- * une connexion unique par instance et le mode PgBouncer quand l'hôte Neon
- * passe par le pooler. Cela évite de saturer la base lors d'un pic d'affluence.
+ * une connexion unique par instance avec des délais courts pour éviter de
+ * saturer la base lors d'un pic d'affluence.
+ * NE PAS ajouter `pgbouncer=true` : le pooler Neon (hôte *-pooler) n'accepte
+ * pas le mode PgBouncer de Prisma et les requêtes restent bloquées (P1017/P2024).
  */
 function buildDatasourceUrl(raw: string | undefined) {
   if (!raw) return undefined;
@@ -16,9 +18,7 @@ function buildDatasourceUrl(raw: string | undefined) {
     if (!url.searchParams.has("connection_limit")) url.searchParams.set("connection_limit", "1");
     if (!url.searchParams.has("pool_timeout")) url.searchParams.set("pool_timeout", "10");
     if (!url.searchParams.has("connect_timeout")) url.searchParams.set("connect_timeout", "10");
-    if (url.hostname.includes("-pooler") && !url.searchParams.has("pgbouncer")) {
-      url.searchParams.set("pgbouncer", "true");
-    }
+    url.searchParams.delete("pgbouncer");
     return url.toString();
   } catch {
     return raw;

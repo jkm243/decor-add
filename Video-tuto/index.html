@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Saira";
+        src: url("assets/fonts/Saira-latin.woff2") format("woff2");
+        font-weight: 400 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Manrope";
+        src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+        font-weight: 400 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --bordeaux: #360a0d;
+        --gold: #f4e296;
+        --cream: #f7f1e5;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bordeaux);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bordeaux);
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        z-index: 1;
+      }
+      .chrome-host {
+        z-index: 10;
+        pointer-events: none;
+      }
+      #global-chrome {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        font-family: "Manrope", "Arial", sans-serif;
+      }
+      .chrome-brand {
+        position: absolute;
+        left: 76px;
+        top: 62px;
+        color: #f4e296;
+        font-family: "Saira", "Arial", sans-serif;
+        font-weight: 800;
+        font-size: 40px;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      }
+      .chrome-pill {
+        position: absolute;
+        right: 76px;
+        top: 58px;
+        padding: 14px 28px;
+        border-radius: 999px;
+        border: 2px solid rgba(244, 226, 150, 0.55);
+        background: rgba(18, 2, 4, 0.35);
+        color: #f4e296;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+      .progress-track {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 6px;
+        background: rgba(244, 226, 150, 0.16);
+      }
+      .progress-fill {
+        width: 100%;
+        height: 100%;
+        background: #f4e296;
+        box-shadow: 0 0 18px rgba(244, 226, 150, 0.7);
+        transform-origin: 0 50%;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="20"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="s-intro"
+        class="scene-host"
+        data-composition-id="intro"
+        data-composition-src="compositions/intro.html"
+        data-start="0"
+        data-duration="2.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="s-step1"
+        class="scene-host"
+        data-composition-id="step1"
+        data-composition-src="compositions/step1.html"
+        data-start="2.5"
+        data-duration="4.8"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="s-step2"
+        class="scene-host"
+        data-composition-id="step2"
+        data-composition-src="compositions/step2.html"
+        data-start="7.3"
+        data-duration="5.2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="s-step3"
+        class="scene-host"
+        data-composition-id="step3"
+        data-composition-src="compositions/step3.html"
+        data-start="12.5"
+        data-duration="4.2"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="s-outro"
+        class="scene-host"
+        data-composition-id="outro"
+        data-composition-src="compositions/outro.html"
+        data-start="16.7"
+        data-duration="3.3"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <div
+        id="s-chrome"
+        class="scene-host chrome-host"
+        data-composition-id="chrome"
+        data-composition-src="compositions/chrome.html"
+        data-start="0"
+        data-duration="16.7"
+        data-track-index="5"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="music-bed"
+        class="clip"
+        src="assets/music.mp3"
+        data-start="0"
+        data-duration="20"
+        data-volume="0.38"
+        data-fade-in="0.5"
+        data-fade-out="1.6"
+        data-track-index="2"
+      ></audio>
+      <audio
+        id="sfx-tap-1"
+        class="clip"
+        src="assets/sfx/tap.wav"
+        data-start="4.85"
+        data-duration="0.10"
+        data-volume="0.5"
+        data-track-index="3"
+      ></audio>
+      <audio
+        id="sfx-tap-2"
+        class="clip"
+        src="assets/sfx/tap.wav"
+        data-start="8.60"
+        data-duration="0.10"
+        data-volume="0.5"
+        data-track-index="3"
+      ></audio>
+      <audio
+        id="sfx-tap-3"
+        class="clip"
+        src="assets/sfx/tap.wav"
+        data-start="13.75"
+        data-duration="0.10"
+        data-volume="0.5"
+        data-track-index="3"
+      ></audio>
+      <audio
+        id="sfx-chime"
+        class="clip"
+        src="assets/sfx/chime.wav"
+        data-start="13.95"
+        data-duration="0.62"
+        data-volume="0.5"
+        data-track-index="3"
+      ></audio>
+    </div>
+
+    <script>
+      (function () {
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = gsap.timeline({ paused: true });
+      })();
+    </script>  </body>
+</html>

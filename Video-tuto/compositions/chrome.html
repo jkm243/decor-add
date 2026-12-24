@@ -1,0 +1,87 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Saira";
+      src: url("assets/fonts/Saira-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: transparent;
+      font-family: "Manrope", "Arial", sans-serif;
+    }
+    .chrome-brand {
+      position: absolute;
+      left: 76px;
+      top: 62px;
+      color: #f4e296;
+      font-family: "Saira", "Arial", sans-serif;
+      font-weight: 800;
+      font-size: 40px;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    .chrome-pill {
+      position: absolute;
+      right: 76px;
+      top: 58px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: 2px solid rgba(244, 226, 150, 0.55);
+      background: rgba(18, 2, 4, 0.35);
+      color: #f4e296;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    .progress-track {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 6px;
+      background: rgba(244, 226, 150, 0.16);
+    }
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background: #f4e296;
+      box-shadow: 0 0 18px rgba(244, 226, 150, 0.7);
+      transform-origin: 0 50%;
+    }
+  </style>
+
+  <div id="root" data-composition-id="chrome" data-width="1080" data-height="1920">
+    <div class="clip" id="chrome-clip" data-start="0" data-duration="16.7" data-track-index="0">
+      <div class="progress-track"><div class="progress-fill" id="chrome-progress"></div></div>
+      <div class="chrome-brand" id="chrome-brand" data-layout-allow-safe-zone>✦ DECOR-ADD</div>
+      <div class="chrome-pill" id="chrome-pill" data-layout-allow-safe-zone>Démo · 20 s</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#chrome-progress", { scaleX: 0 }, { scaleX: 1, duration: 16.7, ease: "none" }, 0);
+      tl.fromTo("#chrome-brand", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 0.04);
+      tl.fromTo("#chrome-pill", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out" }, 0.1);
+      window.__timelines["chrome"] = tl;
+    })();
+  </script>
+</template>

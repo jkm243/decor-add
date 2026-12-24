@@ -36,5 +36,17 @@ export const featuredTemplates: CampaignTemplate[] = [
     image: "/frames/evergreen-greetings.svg",
     overlayUrl: "/frames/evergreen-greetings.svg",
   },
+  {
+    // Cadre réel de la campagne 2027, utilisé en secours si la base est indisponible.
+    id: "cmxp5lhts0000l5085voee7r0",
+    slug: "hello-2027",
+    title: "Hello 2027",
+    category: "Nouvel An",
+    description: "Un cadre festif et coloré pour souhaiter la nouvelle année.",
+    image:
+      "https://res.cloudinary.com/dlizai3e7/image/upload/v1797366480/decor-add/templates/653fdd70-f542-4d29-9dcd-bc1765fbcf58.png",
+    overlayUrl:
+      "https://res.cloudinary.com/dlizai3e7/image/upload/v1797366480/decor-add/templates/653fdd70-f542-4d29-9dcd-bc1765fbcf58.png",
+  },
 ];
 

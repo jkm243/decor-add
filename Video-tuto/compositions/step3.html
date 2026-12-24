@@ -1,0 +1,326 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Saira";
+      src: url("assets/fonts/Saira-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Manrope";
+      src: url("assets/fonts/Manrope-latin.woff2") format("woff2");
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #360a0d;
+      font-family: "Manrope", "Arial", sans-serif;
+      color: #f7f1e5;
+    }
+    .scene { position: absolute; inset: 0; overflow: hidden; }
+    .bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(880px 680px at 90% -8%, rgba(244, 226, 150, 0.16), transparent 62%),
+        radial-gradient(820px 760px at 4% 104%, rgba(122, 25, 32, 0.72), transparent 64%),
+        linear-gradient(160deg, #4a0f12 0%, #360a0d 56%, #2b0709 100%);
+    }
+    .bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 10px);
+    }
+    .ghost-num {
+      position: absolute;
+      left: -44px;
+      bottom: 40px;
+      z-index: 0;
+      color: rgba(244, 226, 150, 0.055);
+      font-family: "Saira", "Arial", sans-serif;
+      font-weight: 800;
+      font-size: 600px;
+      line-height: 0.8;
+      letter-spacing: -0.04em;
+    }
+    .step-head {
+      position: absolute;
+      left: 76px;
+      right: 70px;
+      top: 158px;
+      z-index: 3;
+    }
+    .step-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #f4e296;
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .step-eyebrow i {
+      display: block;
+      width: 44px;
+      height: 5px;
+      border-radius: 4px;
+      background: #f4e296;
+    }
+    .step-eyebrow span { color: rgba(247, 241, 229, 0.55); }
+    .step-title {
+      margin: 26px 0 0;
+      font-family: "Saira", "Arial", sans-serif;
+      font-weight: 800;
+      font-size: 120px;
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .step-title .line { display: block; white-space: nowrap; }
+    .step-title .ln { display: inline-block; }
+    .step-title .gold { color: #f4e296; }
+    .step-title .cream { color: #f7f1e5; }
+    .phone-stage {
+      position: absolute;
+      left: 304px;
+      top: 500px;
+      width: 472px;
+      height: 985px;
+      z-index: 2;
+    }
+    .phone-halo {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: 860px;
+      height: 860px;
+      margin: -430px 0 0 -430px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 226, 150, 0.2) 0%, rgba(244, 226, 150, 0.07) 42%, rgba(244, 226, 150, 0) 68%);
+    }
+    .phone {
+      position: absolute;
+      inset: 0;
+      border-radius: 66px;
+      border: 14px solid #120304;
+      background: #120304;
+      box-shadow: 0 50px 120px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(244, 226, 150, 0.42), 0 0 60px rgba(244, 226, 150, 0.16);
+    }
+    .screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 52px;
+      overflow: hidden;
+      background: #1e0608;
+    }
+    .shot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 0%;
+      display: block;
+    }
+    .shot-center { object-position: 50% 50%; }
+    #s3-result { opacity: 0; }
+    .tap {
+      position: absolute;
+      width: 104px;
+      height: 104px;
+      margin: -52px 0 0 -52px;
+      border-radius: 50%;
+      border: 6px solid #f4e296;
+      box-shadow: 0 0 0 8px rgba(244, 226, 150, 0.22), 0 0 28px rgba(244, 226, 150, 0.85);
+      opacity: 0;
+      transform-origin: 50% 50%;
+    }
+    .tap-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 30px;
+      margin: -15px;
+      border-radius: 50%;
+      background: #f4e296;
+      box-shadow: 0 0 16px rgba(244, 226, 150, 0.9);
+      opacity: 0;
+    }
+    .screen-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff6dc;
+      opacity: 0;
+      z-index: 5;
+    }
+    .chip {
+      position: absolute;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 78px;
+      padding: 0 30px;
+      border-radius: 999px;
+      background: #f4e296;
+      color: #360a0d;
+      border: 2px solid rgba(54, 10, 13, 0.22);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    .chip .ico {
+      display: inline-block;
+      margin-right: 12px;
+      font-size: 28px;
+      line-height: 1;
+    }
+    .chip-hd { left: 42px; top: 566px; }
+    .chip-wa { right: 34px; top: 706px; }
+    .chip-ig { left: 30px; top: 1008px; }
+    .chip-tt { right: 34px; top: 1142px; }
+    .caption {
+      position: absolute;
+      left: 62px;
+      right: 62px;
+      bottom: 208px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 26px 36px;
+      border-radius: 30px;
+      border: 1.5px solid rgba(244, 226, 150, 0.36);
+      background: rgba(18, 2, 4, 0.6);
+      color: #f7f1e5;
+      font-size: 41px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+    }
+    .caption .cap-mark { color: #f4e296; font-size: 34px; }
+    .caption b { color: #f4e296; font-weight: 800; }
+    .sp {
+      position: absolute;
+      z-index: 4;
+      color: #f4e296;
+      font-size: 40px;
+      line-height: 1;
+      opacity: 0.3;
+      text-shadow: 0 0 26px rgba(244, 226, 150, 0.6);
+    }
+    .sp1 { left: 84px; top: 720px; }
+    .sp2 { right: 76px; top: 592px; font-size: 32px; }
+    .sp3 { right: 58px; top: 1488px; font-size: 44px; }
+    .sp4 { left: 52px; top: 1596px; font-size: 30px; }
+  </style>
+
+  <div id="root" data-composition-id="step3" data-width="1080" data-height="1920">
+    <div class="clip scene" id="s3-clip" data-start="0" data-duration="4.2" data-track-index="0">
+      <div class="bg"></div>
+      <div class="ghost-num" id="s3-ghost" data-layout-ignore data-layout-allow-overflow>03</div>
+
+      <div class="step-head" id="s3-head" data-layout-allow-safe-zone>
+        <div class="step-eyebrow" id="s3-eyebrow"><i></i>Étape 03 <span>/ 03</span></div>
+        <h1 class="step-title" id="s3-title">
+          <span class="line gold"><span class="ln">Sauvegarde</span></span>
+          <span class="line cream"><span class="ln">&amp; partage.</span></span>
+        </h1>
+      </div>
+
+      <div class="phone-stage" id="s3-phone">
+        <div class="phone-halo"></div>
+        <div class="phone">
+          <div class="screen">
+            <img class="shot" id="s3-form" src="assets/screens/editor-modal.png" alt="" />
+            <img class="shot shot-center" id="s3-result" src="assets/screens/final-visual.jpg" alt="" />
+            <div class="screen-flash" id="s3-flash"></div>
+            <div class="tap" id="s3-tap" style="left: 219px; top: 827px;"><span class="tap-dot" id="s3-dot"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chip chip-hd" id="s3-chip-hd" data-layout-allow-safe-zone><span class="ico" data-layout-ignore>↓</span>HD</div>
+      <div class="chip chip-wa" id="s3-chip-wa" data-layout-allow-safe-zone><span class="ico" data-layout-ignore>✆</span>WhatsApp</div>
+      <div class="chip chip-ig" id="s3-chip-ig" data-layout-allow-safe-zone><span class="ico" data-layout-ignore>◎</span>Instagram</div>
+      <div class="chip chip-tt" id="s3-chip-tt" data-layout-allow-safe-zone><span class="ico" data-layout-ignore>♪</span>TikTok</div>
+
+      <div class="caption" id="s3-caption" data-layout-allow-safe-zone><span class="cap-mark" data-layout-ignore>✦</span><span>Télécharge en <b>HD</b> et partage en <b>1 clic</b>.</span></div>
+
+      <span class="sp sp1" id="s3-sp1" data-layout-ignore>✦</span>
+      <span class="sp sp2" id="s3-sp2" data-layout-ignore>✦</span>
+      <span class="sp sp3" id="s3-sp3" data-layout-ignore>✦</span>
+      <span class="sp sp4" id="s3-sp4" data-layout-ignore>✦</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* Entrée */
+      tl.fromTo("#s3-eyebrow", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.36, ease: "power3.out" }, 0.05);
+      tl.fromTo(
+        "#s3-title .ln",
+        { opacity: 0, y: 70, filter: "blur(12px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.55, stagger: 0.1, ease: "expo.out" },
+        0.1,
+      );
+      tl.fromTo(
+        "#s3-phone",
+        { opacity: 0, y: 150, scale: 0.93, rotation: 2.2 },
+        { opacity: 1, y: 0, scale: 1, rotation: 0, duration: 0.8, ease: "expo.out" },
+        0.2,
+      );
+      tl.to("#s3-phone", { scale: 1.024, duration: 3.4, ease: "sine.inOut", transformOrigin: "50% 45%" }, 1.02);
+      tl.fromTo("#s3-ghost", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.8, ease: "power2.out" }, 0.3);
+      tl.fromTo("#s3-caption", { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.55);
+
+      /* Tap sur « Accepter et générer » */
+      tl.fromTo("#s3-tap", { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(2)" }, 0.82);
+      tl.to("#s3-tap", { scale: 1.16, opacity: 0.85, duration: 0.26, ease: "sine.inOut" }, 1.04);
+      tl.fromTo("#s3-dot", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power2.out" }, 0.92);
+      tl.to("#s3-dot", { scale: 0.68, duration: 0.1, ease: "power2.in" }, 1.25);
+      tl.to("#s3-dot", { scale: 1, duration: 0.18, ease: "back.out(2)" }, 1.37);
+
+      /* Flash + révélation du visuel final */
+      tl.to(["#s3-tap", "#s3-dot"], { opacity: 0, duration: 0.16, ease: "power2.in" }, 1.4);
+      tl.fromTo("#s3-flash", { opacity: 0 }, { opacity: 0.92, duration: 0.1, ease: "power2.out" }, 1.4);
+      tl.to("#s3-flash", { opacity: 0, duration: 0.36, ease: "power2.in" }, 1.5);
+      tl.fromTo("#s3-result", { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.42, ease: "power3.out", transformOrigin: "50% 45%" }, 1.44);
+      tl.to("#s3-form", { opacity: 0, duration: 0.2, ease: "power2.out" }, 1.44);
+
+      /* Pastilles de partage */
+      tl.fromTo("#s3-chip-hd", { opacity: 0, scale: 0.4, rotation: -16, y: 26 }, { opacity: 1, scale: 1, rotation: -5, y: 0, duration: 0.42, ease: "back.out(1.8)" }, 1.66);
+      tl.fromTo("#s3-chip-wa", { opacity: 0, scale: 0.4, rotation: 14, y: 26 }, { opacity: 1, scale: 1, rotation: 4, y: 0, duration: 0.42, ease: "back.out(1.8)" }, 1.78);
+      tl.fromTo("#s3-chip-ig", { opacity: 0, scale: 0.4, rotation: 10, y: 26 }, { opacity: 1, scale: 1, rotation: 3, y: 0, duration: 0.42, ease: "back.out(1.8)" }, 1.9);
+      tl.fromTo("#s3-chip-tt", { opacity: 0, scale: 0.4, rotation: -12, y: 26 }, { opacity: 1, scale: 1, rotation: -4, y: 0, duration: 0.42, ease: "back.out(1.8)" }, 2.02);
+
+      /* Scintillements */
+      tl.fromTo("#s3-sp1", { opacity: 0.12, scale: 0.6 }, { opacity: 0.9, scale: 1.14, duration: 0.5, repeat: 2, yoyo: true, ease: "sine.inOut" }, 0.7);
+      tl.fromTo("#s3-sp2", { opacity: 0.12, scale: 0.6 }, { opacity: 0.85, scale: 1.1, duration: 0.48, repeat: 2, yoyo: true, ease: "sine.inOut" }, 1.0);
+      tl.fromTo("#s3-sp3", { opacity: 0.12, scale: 0.6 }, { opacity: 0.85, scale: 1.12, duration: 0.48, repeat: 2, yoyo: true, ease: "sine.inOut" }, 1.6);
+      tl.fromTo("#s3-sp4", { opacity: 0.12, scale: 0.6 }, { opacity: 0.85, scale: 1.1, duration: 0.48, repeat: 2, yoyo: true, ease: "sine.inOut" }, 1.85);
+
+      /* Sortie */
+      tl.to(["#s3-head", "#s3-phone", "#s3-caption", "#s3-chip-hd", "#s3-chip-wa", "#s3-chip-ig", "#s3-chip-tt"], { opacity: 0, y: -20, duration: 0.24, stagger: 0.015, ease: "power2.in" }, 3.9);
+
+      window.__timelines["step3"] = tl;
+    })();
+  </script>
+</template>
