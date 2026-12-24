@@ -49,14 +49,21 @@ const copy = {
     uploading: "Sauvegarde sécurisée dans le cloud…",
     transcode: "Conversion de la vidéo au format MP4…",
     formTitle: "Avant de continuer",
-    formText: "Renseignez au moins un contact et confirmez votre accord pour la campagne.",
+    formText: "Renseignez au moins un contact : si vous avez déjà un compte, vous serez reconnecté automatiquement. Confirmez ensuite votre accord pour la campagne.",
     email: "Email",
     phone: "Téléphone",
     pinLabel: "Code PIN secret (4 chiffres — optionnel)",
+    pinLabelExisting: "Code PIN de votre compte (4 chiffres)",
     pinPlaceholder: "Ex: 2027 (pour retrouver vos créations sur un autre appareil)",
     pinError: "Le code PIN doit contenir exactement 4 chiffres.",
     pinHint: "Laissez vide pour un accès direct avec votre email ou téléphone.",
-    consent: "J’accepte que ma photo/vidéo soit publiée sur le mur public de la campagne et utilisée par l’organisateur.",
+    pinHintExisting: "Ce compte existe déjà : votre code PIN protège vos créations.",
+    existingPin: "Ce compte existe déjà. Saisissez votre code PIN à 4 chiffres pour vous reconnecter et générer votre visuel.",
+    pinWrong: "Code PIN incorrect. Réessayez.",
+    pinLocked: "Trop de tentatives. Réessayez dans quelques minutes.",
+    accountConflict: "Cet email et ce téléphone correspondent à deux comptes différents. Utilisez un seul de ces deux contacts.",
+    consent: "J’accepte que ma photo/vidéo soit publiée sur le mur public de la campagne et utilisée par l’organisateur. Je pourrai la supprimer à tout moment dans « Mes créations ».",
+    consentError: "Cochez l’accord de publication pour continuer : vous pourrez supprimer votre visuel à tout moment dans « Mes créations ».",
     submit: "Accepter et générer",
     saving: "Enregistrement…",
     cancel: "Annuler",
@@ -89,14 +96,21 @@ const copy = {
     uploading: "Securely saving to the cloud…",
     transcode: "Converting video to MP4…",
     formTitle: "Before you continue",
-    formText: "Enter at least one contact and confirm your campaign consent.",
+    formText: "Enter at least one contact: if you already have an account, you will be reconnected automatically. Then confirm your campaign consent.",
     email: "Email",
     phone: "Phone",
     pinLabel: "Secret PIN code (4 digits — optional)",
+    pinLabelExisting: "Your account PIN code (4 digits)",
     pinPlaceholder: "E.g. 2027 (to find your creations on another device)",
     pinError: "The PIN code must contain exactly 4 digits.",
     pinHint: "Leave empty for direct access with your email or phone.",
-    consent: "I agree to have my photo/video published on the public campaign wall and used by the organizer.",
+    pinHintExisting: "This account already exists: your PIN code protects your creations.",
+    existingPin: "This account already exists. Enter your 4-digit PIN code to reconnect and generate your visual.",
+    pinWrong: "Incorrect PIN code. Try again.",
+    pinLocked: "Too many attempts. Try again in a few minutes.",
+    accountConflict: "This email and phone number belong to two different accounts. Use only one of these contacts.",
+    consent: "I agree to have my photo/video published on the public campaign wall and used by the organizer. I can delete it at any time from “My creations”.",
+    consentError: "Tick the publication consent to continue: you can delete your visual at any time from “My creations”.",
     submit: "Agree and generate",
     saving: "Saving…",
     cancel: "Cancel",
@@ -137,15 +151,18 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [positionX, setPositionX] = useState(0);
   const [positionY, setPositionY] = useState(0);
   const [hasSession, setHasSession] = useState(false);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [leadOpen, setLeadOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
   const [pin, setPin] = useState("");
+  const [pinRequired, setPinRequired] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const pinInputRef = useRef<HTMLInputElement>(null);
   const t = copy[language];
   const setupWarning = template.setupWarning
     ? language === "FR"
@@ -163,6 +180,9 @@ export default function MediaEditor({ template }: { template: Template }) {
       })
       .catch(() => {
         if (active) setHasSession(false);
+      })
+      .finally(() => {
+        if (active) setSessionChecked(true);
       });
     return () => {
       active = false;
@@ -465,6 +485,10 @@ export default function MediaEditor({ template }: { template: Template }) {
       setError(t.pinError);
       return;
     }
+    if (!consentGiven) {
+      setError(t.consentError);
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/auth/lead", {
@@ -472,14 +496,44 @@ export default function MediaEditor({ template }: { template: Template }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, phone, countryCode: phoneCountry, consentGiven, pin }),
       });
-      const result = await readJsonResponse<{ error?: string }>(response);
-      if (!response.ok) throw new Error(result.error ?? t.uploadError);
+      const result = await readJsonResponse<{
+        error?: string;
+        existing?: boolean;
+        pinRequired?: boolean;
+        pinInvalid?: boolean;
+        consentRequired?: boolean;
+        accountConflict?: boolean;
+      }>(response);
+      if (!response.ok) {
+        if (result.consentRequired) {
+          setError(t.consentError);
+          return;
+        }
+        if (result.pinRequired) {
+          // Compte existant protégé par un code PIN : on guide vers le champ PIN
+          // au lieu de bloquer le parcours.
+          setPinRequired(true);
+          setError(
+            response.status === 429 ? t.pinLocked : result.pinInvalid ? t.pinWrong : t.existingPin,
+          );
+          window.setTimeout(() => pinInputRef.current?.focus(), 60);
+          return;
+        }
+        if (result.accountConflict) {
+          setError(t.accountConflict);
+          return;
+        }
+        throw new Error(result.error ?? t.uploadError);
+      }
       trackEvent("lead_submitted", {
         has_email: Boolean(email.trim()),
         has_phone: Boolean(phone.trim()),
         has_pin: Boolean(pin),
+        existing_account: result.existing === true,
       });
+      setPinRequired(false);
       setHasSession(true);
+      setSessionChecked(true);
       setLeadOpen(false);
       await generateAndSave();
     } catch (caught) {
@@ -489,7 +543,7 @@ export default function MediaEditor({ template }: { template: Template }) {
     }
   }
 
-  function requestGeneration() {
+  async function requestGeneration() {
     if (setupWarning) {
       setError(setupWarning);
       return;
@@ -498,11 +552,29 @@ export default function MediaEditor({ template }: { template: Template }) {
       setError(t.needFile);
       return;
     }
-    if (hasSession) void generateAndSave();
-    else {
-      setError("");
-      setLeadOpen(true);
+    if (hasSession) {
+      void generateAndSave();
+      return;
     }
+    // Si la vérification de session n'est pas encore terminée, on la refait :
+    // un utilisateur déjà connecté ne doit pas revoir le formulaire de contact.
+    if (!sessionChecked) {
+      try {
+        const response = await fetch("/api/auth/session", { cache: "no-store" });
+        const result = await readJsonResponse<{ authenticated?: boolean }>(response);
+        setSessionChecked(true);
+        if (response.ok && result.authenticated === true) {
+          setHasSession(true);
+          void generateAndSave();
+          return;
+        }
+      } catch {
+        setSessionChecked(true);
+      }
+    }
+    setError("");
+    setPinRequired(false);
+    setLeadOpen(true);
   }
 
   return (
@@ -570,7 +642,7 @@ export default function MediaEditor({ template }: { template: Template }) {
               <div className="editor-range"><label htmlFor="posYRange">{t.y}: {positionY}</label><input id="posYRange" type="range" min="-500" max="500" value={positionY} onChange={(event) => setPositionY(Number(event.target.value))} /></div>
             </div>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="editor-export" style={{ display: "flex" }} disabled={busy || !media || Boolean(setupWarning)} onClick={requestGeneration} type="button">
+            <button className="editor-export" style={{ display: "flex" }} disabled={busy || !media || Boolean(setupWarning)} onClick={() => void requestGeneration()} type="button">
               {busy ? t.saving : t.generate} <span>↗</span>
             </button>
           </section>
@@ -580,7 +652,16 @@ export default function MediaEditor({ template }: { template: Template }) {
       {leadOpen && (
         <div className="modal-backdrop" role="presentation">
           <section className="lead-modal" role="dialog" aria-modal="true" aria-labelledby="lead-title">
-            <button className="modal-close" type="button" aria-label={t.cancel} onClick={() => setLeadOpen(false)}>×</button>
+            <button
+              className="modal-close"
+              type="button"
+              aria-label={t.cancel}
+              onClick={() => {
+                setLeadOpen(false);
+                setError("");
+                setPinRequired(false);
+              }}
+            >×</button>
             <span className="modal-mark">✳</span>
             <p className="eyebrow">{language === "FR" ? "AVANT L’EXPORT" : "BEFORE EXPORT"}</p>
             <h2 id="lead-title">{t.formTitle}</h2>
@@ -589,7 +670,10 @@ export default function MediaEditor({ template }: { template: Template }) {
               <EmailField
                 label={t.email}
                 value={email}
-                onChange={setEmail}
+                onChange={(value) => {
+                  setEmail(value);
+                  if (pinRequired) setPinRequired(false);
+                }}
                 language={language}
               />
               <PhoneField
@@ -597,14 +681,18 @@ export default function MediaEditor({ template }: { template: Template }) {
                 countryCode={phoneCountry}
                 national={phone}
                 onCountryChange={setPhoneCountry}
-                onNationalChange={setPhone}
+                onNationalChange={(value) => {
+                  setPhone(value);
+                  if (pinRequired) setPinRequired(false);
+                }}
                 language={language}
               />
-              <div className="field">
-                <label htmlFor="lead-pin">{t.pinLabel}</label>
+              <div className={`field ${pinRequired ? "field-invalid" : ""}`}>
+                <label htmlFor="lead-pin">{pinRequired ? t.pinLabelExisting : t.pinLabel}</label>
                 <div className="field-control">
                   <input
                     id="lead-pin"
+                    ref={pinInputRef}
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
@@ -612,18 +700,34 @@ export default function MediaEditor({ template }: { template: Template }) {
                     placeholder={t.pinPlaceholder}
                     value={pin}
                     onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                    aria-invalid={pinRequired || undefined}
                   />
                   <span className="field-state" aria-hidden="true">#</span>
                 </div>
-                <p className="field-hint">{t.pinHint}</p>
+                <p className="field-hint">{pinRequired ? t.pinHintExisting : t.pinHint}</p>
               </div>
               <label className="consent-row">
-                <input type="checkbox" checked={consentGiven} onChange={(event) => setConsentGiven(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={consentGiven}
+                  onChange={(event) => {
+                    setConsentGiven(event.target.checked);
+                    if (error && event.target.checked) setError("");
+                  }}
+                />
                 <span>{t.consent}</span>
               </label>
               {error && <p className="form-error" role="alert">{error}</p>}
               <button className="button button-primary lead-submit" disabled={busy} type="submit">{busy ? t.saving : t.submit} <span>↗</span></button>
-              <button className="text-link modal-cancel" type="button" onClick={() => setLeadOpen(false)}>{t.cancel}</button>
+              <button
+                className="text-link modal-cancel"
+                type="button"
+                onClick={() => {
+                  setLeadOpen(false);
+                  setError("");
+                  setPinRequired(false);
+                }}
+              >{t.cancel}</button>
             </form>
           </section>
         </div>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { normalizePhoneInput, validateEmail } from "@/app/lib/contact-validation";
 import { verifyPin } from "@/app/lib/pin";
+import { clearPinFailures, isPinLocked, recordPinFailure } from "@/app/lib/pin-attempts";
 import { prisma } from "@/app/lib/prisma";
 import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
 import {
@@ -16,17 +17,6 @@ type AccessPayload = {
   countryCode?: unknown;
   pin?: unknown;
 };
-
-const MAX_ATTEMPTS = 10;
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-
-type AttemptStore = Map<string, { count: number; resetAt: number }>;
-
-function attemptStore(): AttemptStore {
-  const holder = globalThis as typeof globalThis & { __decoraddPinAttempts?: AttemptStore };
-  holder.__decoraddPinAttempts ??= new Map();
-  return holder.__decoraddPinAttempts;
-}
 
 function trimmed(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
@@ -97,29 +87,23 @@ export async function POST(request: Request) {
   }
 
   if (user.pinHash) {
-    const key = `${user.id}`;
-    const store = attemptStore();
-    const now = Date.now();
-    const record = store.get(key);
-    if (record && record.resetAt > now && record.count >= MAX_ATTEMPTS) {
+    const lock = isPinLocked(user.id);
+    if (lock.locked) {
       return NextResponse.json(
         { error: "Trop de tentatives. Réessayez dans quelques minutes.", pinRequired: true },
-        { status: 429 },
+        { status: 429, headers: { "Retry-After": String(lock.retryAfterSec) } },
       );
     }
 
     const pinOk = /^\d{4}$/.test(pin) ? await verifyPin(pin, user.pinHash) : false;
     if (!pinOk) {
-      const next = record && record.resetAt > now
-        ? { count: record.count + 1, resetAt: record.resetAt }
-        : { count: 1, resetAt: now + ATTEMPT_WINDOW_MS };
-      store.set(key, next);
+      recordPinFailure(user.id);
       return NextResponse.json(
         { error: "Veuillez saisir votre code PIN à 4 chiffres.", pinRequired: true },
         { status: 401 },
       );
     }
-    store.delete(key);
+    clearPinFailures(user.id);
   }
 
   const response = NextResponse.json({ success: true });

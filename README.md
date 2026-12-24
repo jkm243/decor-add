@@ -27,12 +27,14 @@ Lors de la sauvegarde, le participant peut définir un **code PIN secret à 4 ch
 
 Sur `/mes-creations`, aucun code OTP n’est envoyé (ni Resend, ni Twilio) : l’utilisateur saisit l’email ou le téléphone utilisé lors de sa création, complété par son code PIN s’il en a défini un. Si le compte existe et que le PIN correspond (ou si aucun PIN n’a été défini), la session est créée immédiatement et ses créations s’affichent. Sinon, un message l’invite à créer son premier visuel avec un lien vers la galerie.
 
+Dans l’éditeur, le formulaire de contact ne bloque plus un participant dont le compte existe déjà : `/api/auth/lead` retrouve le compte par email/téléphone, le reconnecte automatiquement (le code PIN est demandé uniquement si ce compte en est protégé) puis lance la génération ; si le contact est inconnu, un nouveau compte est créé dans la foulée. Un utilisateur déjà connecté ne revoit jamais ce formulaire : son média est généré directement. Le consentement de publication reste requis, et le message précise que le visuel pourra être supprimé à tout moment depuis « Mes créations » (la suppression y retire aussi la création du mur public).
+
 L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SECRET`. `/admin` offre les statistiques, la modération des créations, la gestion des cadres (ajout, activation, suppression), la liste des participants, l’export CSV des contacts, ainsi que la boîte de réception des messages de contact/réclamation avec changement de statut et export CSV.
 
 ## Performance & sécurité (pic de lancement)
 
 - **Cache public** : `/api/templates` et `/api/feed` sont mis en cache côté serveur (Data Cache Next, `unstable_cache`) et côté CDN (`Cache-Control: public, s-maxage=…, stale-while-revalidate=…`). La fiche d'un cadre (`/editor/[templateId]`) est également mise en cache avec le tag `templates`, invalidé automatiquement depuis l'admin lors d'un ajout, d'une activation ou d'une suppression de cadre.
-- **Base de données** : client Prisma réutilisé entre les requêtes, `connection_limit=1`, `pool_timeout=10` et `pgbouncer=true` automatiquement ajoutés pour les hôtes Neon `-pooler` ; pages admin limitées aux 200 dernières créations / 100 derniers messages / 60 derniers participants.
+- **Base de données** : client Prisma réutilisé entre les requêtes, `connection_limit=1`, `pool_timeout=10` et `connect_timeout=10` ajoutés automatiquement. Ne pas activer `pgbouncer=true` sur le pooler Neon (les requêtes restent bloquées : P1017/P2024). Pages admin limitées aux 200 dernières créations / 100 derniers messages / 60 derniers participants.
 - **Sessions** : `/api/auth/session` valide uniquement le cookie signé (plus de requête base à chaque ouverture de l'éditeur). PIN hachés/vérifiés avec `scrypt` asynchrone.
 - **Limitation de débit** (en mémoire, par IP ou utilisateur) : consentement 120/10 min, accès/PIN 120/10 min, contact 30/10 min, connexion admin 10/15 min, signatures de téléversement 40/10 min par utilisateur, finalisation 40/10 min, téléchargements 120/10 min. Middleware : toute requête API annonçant plus de 1 Mo est rejetée en 413.
 - **En-têtes de sécurité** : CSP (en production), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `X-Robots-Tag: noindex` sur `/api`, `poweredByHeader` désactivé. COOP/COEP conservés pour FFmpeg.wasm.
@@ -47,7 +49,7 @@ Les événements personnalisés sont envoyés par `trackEvent` (`app/lib/analyti
 | Événement | Déclencheur | Paramètres |
 | --- | --- | --- |
 | `template_selected` | clic sur un cadre (accueil ou `/galerie`) | `template_id`, `template_title`, `category` |
-| `lead_submitted` | consentement email/téléphone validé | `has_email`, `has_phone`, `has_pin` |
+| `lead_submitted` | consentement email/téléphone validé | `has_email`, `has_phone`, `has_pin`, `existing_account` |
 | `creation_generated` | export sauvegardé sur Cloudinary/Neon | `media_type`, `template_title` |
 | `creation_downloaded` | téléchargement depuis `/creation/[id]` | `media_type` |
 | `social_share_clicked` | partage natif, WhatsApp, Facebook ou copie de lien | `platform`, `media_type` |
