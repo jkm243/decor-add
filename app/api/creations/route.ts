@@ -1,8 +1,10 @@
 import { MediaType } from "@prisma/client";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { CloudinaryNotConfiguredError, getCloudinary } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 import { checkRateLimit, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
+import { DEFAULT_STORAGE_LIMIT } from "@/app/lib/storage";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { ensureTemplateRecord } from "@/app/lib/template-data";
 
@@ -12,7 +14,7 @@ type FinalizeRequest = {
   contentType?: unknown;
 };
 
-const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 100 * 1024 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
@@ -20,7 +22,7 @@ export async function POST(request: Request) {
   if (!userId) {
     return NextResponse.json({ error: "Session expirée. Réenregistrez vos coordonnées." }, { status: 401 });
   }
-  const finalizeLimit = checkRateLimit(`finalize:${userId}`, 40, RATE_WINDOW_10_MIN);
+  const finalizeLimit = checkRateLimit(`finalize:${userId}`, 120, RATE_WINDOW_10_MIN);
   if (!finalizeLimit.allowed) {
     return NextResponse.json(
       { error: "Trop d’enregistrements successifs. Réessayez dans quelques minutes." },
@@ -94,7 +96,7 @@ export async function POST(request: Request) {
         SET "storageUsed" = "storageUsed" + ${asset.bytes}
         WHERE "id" = ${userId}
           AND "consentGiven" = true
-          AND "storageUsed" + ${asset.bytes} <= "storageLimit"
+          AND "storageUsed" + ${asset.bytes} <= GREATEST("storageLimit", ${DEFAULT_STORAGE_LIMIT})
         RETURNING "id"
       `;
       if (reserved.length === 0) return null;
@@ -124,6 +126,10 @@ export async function POST(request: Request) {
         { status: 413 },
       );
     }
+    // Le mur public et le hero (5 dernières créations) se mettent à jour tout de suite.
+    revalidateTag("public-feed");
+    revalidatePath("/");
+    revalidatePath("/feed");
     return NextResponse.json({ creationId: creation.id }, { status: 201 });
   } catch (error) {
     if (error instanceof CloudinaryNotConfiguredError) {

@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { hasAdminSession } from "@/app/lib/admin-auth";
@@ -28,6 +29,9 @@ export async function PATCH(
       where: { id: context.params.id },
       data: { isPublic: payload.isPublic },
     });
+    revalidateTag("public-feed");
+    revalidatePath("/");
+    revalidatePath("/feed");
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       return NextResponse.json({ error: "Création introuvable." }, { status: 404 });
@@ -66,6 +70,9 @@ export async function DELETE(
         data: { storageUsed: { decrement: creation.fileSize } },
       }),
     ]);
+    revalidateTag("public-feed");
+    revalidatePath("/");
+    revalidatePath("/feed");
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof CloudinaryNotConfiguredError) {

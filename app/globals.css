@@ -1566,3 +1566,40 @@ body { font-size: 15px; }
   .feed-empty-invite { min-height: 210px; }
   .footer-bottom-links { width: 100%; justify-content: space-between; }
 }
+
+/* ---------- Éditeur : cadre mobile, audio, progression vidéo ---------- */
+.editor-preview { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.editor-preview:active { cursor: grabbing; }
+.editor-gesture-hint { margin: 10px 0 0; padding: 11px 13px; border: 1px solid rgba(244,226,150,.55); border-radius: 8px; background: rgba(244,226,150,.12); color: var(--cream); font-size: 11.5px; font-weight: 700; line-height: 1.45; text-align: center; }
+.editor-audio { margin-top: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(66,12,14,.42); }
+.editor-audio-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.editor-audio-head strong { display: block; color: var(--cream); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.editor-audio-head p { margin: 4px 0 0; max-width: 230px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.editor-audio-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.editor-audio-btn, .editor-audio-remove { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--cream); color: var(--page); font-size: 8.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.editor-audio-remove { background: transparent; color: var(--cream); }
+.editor-audio-state { margin: 11px 0 0; color: var(--soft); font-size: 9.5px; font-weight: 700; word-break: break-word; }
+.editor-audio-player { display: block; width: 100%; margin-top: 8px; height: 32px; }
+.editor-audio-input { display: none; }
+.frame-hint { margin: -2px 0 10px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.frame-reset { display: inline-block; margin: 10px 0 4px; padding: 0; background: none; border: 0; color: var(--cream-dim); font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.editor-media-heading { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* ---------- Accueil : accès direct depuis le hero ---------- */
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.hero-actions .hero-cta { margin: 0; }
+.hero-cta-secondary { min-height: 48px; padding: 0 22px; font-size: 10px; }
+.hero-cta-secondary span { font-size: 11px; }
+.hero-quicksteps { margin: 14px auto 0; color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; line-height: 1.6; }
+
+/* ---------- Protection des photos de personnes ---------- */
+[data-photo-protect] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-photo-protect] img { -webkit-user-drag: none; pointer-events: none; }
+[data-photo-protect] video { -webkit-user-drag: none; }
+
+/* ---------- PWA : bouton d'installation dans le pied de page ---------- */
+.footer-bottom-links { flex-wrap: wrap; row-gap: 8px; }
+.footer-install { position: relative; display: inline-flex; align-items: center; }
+.footer-install-btn { padding: 0; border: 0; background: none; color: var(--cream-dim); font: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.footer-install-btn:hover { color: var(--cream); }
+.footer-install-help { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 40; width: 270px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #2a0709; color: var(--cream); font-size: 10px; font-weight: 600; line-height: 1.55; letter-spacing: .01em; text-transform: none; box-shadow: 0 20px 44px rgba(0,0,0,.45); }

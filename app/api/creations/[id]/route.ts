@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { deleteCloudinaryAsset, CloudinaryNotConfiguredError } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
@@ -30,6 +31,10 @@ export async function DELETE(
         data: { storageUsed: { decrement: creation.fileSize } },
       }),
     ]);
+    // La suppression retire la création du mur et le hero reprend la photo d'avant.
+    revalidateTag("public-feed");
+    revalidatePath("/");
+    revalidatePath("/feed");
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof CloudinaryNotConfiguredError) {

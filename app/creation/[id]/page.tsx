@@ -26,9 +26,9 @@ export default async function CreationPage({ params }: { params: { id: string } 
     <main className="simple-page creation-page">
       <CustomerPageHeader page="my-creations" />
       <section className="creation-result">
-        <div className="creation-preview">
+        <div className="creation-preview" data-photo-protect>
           {creation.mediaType === "VIDEO"
-            ? <video src={creation.mediaUrl} controls playsInline crossOrigin="anonymous" />
+            ? <video src={creation.mediaUrl} controls playsInline crossOrigin="anonymous" controlsList="nodownload noremoteplayback" disablePictureInPicture />
             : <Image src={creation.mediaUrl} alt={creation.template.title} width={720} height={1280} unoptimized crossOrigin="anonymous" />}
         </div>
         <div className="creation-copy">

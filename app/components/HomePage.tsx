@@ -17,6 +17,9 @@ const copy = {
     titleA: "DECOR", titleB: "ADD",
     intro: "TES VŒUX, TES IMAGES, TA FAÇON DE CÉLÉBRER. COMPOSE UN SOUVENIR FESTIF À PARTAGER AVEC CEUX QUI COMPTENT.",
     explore: "Créer mon visuel",
+    heroGallery: "Choisir mon cadre",
+    heroHow: "Comment ça marche ?",
+    heroSteps: "1. Choisis un cadre · 2. Importe ta photo ou vidéo · 3. Partage en 1 clic",
     theme: "BESTSELLERS & NOUVEAUTÉS", select: "Les cadres", frame: "du moment.",
     options: "Les cadres les plus choisis et les dernières créations de la campagne. La collection complète vous attend dans la galerie.",
     list: "SÉLECTION D’ACCUEIL",
@@ -29,6 +32,9 @@ const copy = {
     titleA: "DECOR", titleB: "ADD",
     intro: "YOUR WISHES, YOUR IMAGES, YOUR WAY TO CELEBRATE. CREATE A FESTIVE KEEPSAKE TO SHARE WITH THE PEOPLE WHO MATTER.",
     explore: "Make your visual",
+    heroGallery: "Choose my frame",
+    heroHow: "How does it work?",
+    heroSteps: "1. Choose a frame · 2. Add your photo or video · 3. Share in one click",
     theme: "BESTSELLERS & NEW ARRIVALS", select: "This season’s", frame: "frames.",
     options: "The most chosen frames and the latest campaign creations. The full collection is waiting in the gallery.",
     list: "HOME SELECTION",
@@ -58,6 +64,27 @@ export default function HomePage({ initialFeedItems }: { initialFeedItems: Publi
   const t = copy[language];
   const items = marqueeItems[language];
   const isFrench = language === "FR";
+  // Les 5 dernières créations publiées sur le mur (photo ou affiche de vidéo).
+  // S'il y en a moins de 5, on complète avec les souvenirs d'archives.
+  const wallHero = initialFeedItems.slice(0, 5).map((item) => ({
+    key: item.id,
+    src: item.previewUrl,
+    alt: isFrench ? `Création sur le mur : ${item.templateTitle}` : `Creation on the wall: ${item.templateTitle}`,
+    wall: true,
+  }));
+  const archiveFallback = [
+    "Adobe_20201231_170519.jpg",
+    "Adobe_20201231_170540.jpg",
+    "Adobe_20201231_170603.jpg",
+    "Adobe_20201231_170620.jpg",
+    "Adobe_20201231_170638.jpg",
+  ].slice(0, Math.max(0, 5 - wallHero.length)).map((image) => ({
+    key: image,
+    src: `/archives/${encodeURIComponent(image)}`,
+    alt: "",
+    wall: false,
+  }));
+  const heroImages = [...wallHero, ...archiveFallback];
 
   return (
     <main className="site-home min-h-screen" id="top">
@@ -73,16 +100,10 @@ export default function HomePage({ initialFeedItems }: { initialFeedItems: Publi
           <p className="eyebrow hero-edition" data-reveal>[00] {isFrench ? "ÉDITION NOËL & NOUVEL AN" : "CHRISTMAS & NEW YEAR EDITION"}</p>
           <h1 className="hero-wordmark" data-reveal>{t.titleA}<span>{t.titleB}</span></h1>
           <span className="hero-live-pill" data-reveal>✦ {isFrench ? "CRÉATIONS LIVE" : "LIVE CREATIONS"}</span>
-          <div className="hero-fan" data-reveal aria-label={isFrench ? "Exemples de photos festives" : "Festive photo examples"}>
-            {[
-              "Adobe_20201231_170519.jpg",
-              "Adobe_20201231_170540.jpg",
-              "Adobe_20201231_170603.jpg",
-              "Adobe_20201231_170620.jpg",
-              "Adobe_20201231_170638.jpg",
-            ].map((image, index) => (
-              <div className={`hero-fan-card fan-card-${index + 1}`} key={image}>
-                <Image src={`/archives/${encodeURIComponent(image)}`} alt="" width={720} height={960} priority={index < 3} sizes="(max-width: 600px) 34vw, 220px" />
+          <div className="hero-fan" data-reveal aria-label={isFrench ? "Dernières créations publiées sur le mur" : "Latest creations published on the wall"}>
+            {heroImages.map((image, index) => (
+              <div className={`hero-fan-card fan-card-${index + 1}`} key={image.key} data-photo-protect>
+                <Image src={image.src} alt={image.alt} width={720} height={960} priority={index < 3} sizes="(max-width: 600px) 34vw, 220px" unoptimized={image.wall} crossOrigin={image.wall ? "anonymous" : undefined} />
                 <span>{String(index + 1).padStart(2, "0")}</span>
               </div>
             ))}
@@ -90,9 +111,15 @@ export default function HomePage({ initialFeedItems }: { initialFeedItems: Publi
           </div>
           <p className="hero-subtitle" data-reveal>{t.free}</p>
           <p className="hero-description" data-reveal>{t.intro}</p>
-          <Link className="button button-primary hero-cta" href="#templates" data-reveal>
-            <span className="button-orbit" aria-hidden="true">→</span>{t.explore}
-          </Link>
+          <div className="hero-actions" data-reveal>
+            <Link className="button button-primary hero-cta" href="/galerie">
+              <span className="button-orbit" aria-hidden="true">→</span>{t.heroGallery}
+            </Link>
+            <Link className="button button-outline hero-cta-secondary" href="#how-it-works">
+              <span aria-hidden="true">▶</span>{t.heroHow}
+            </Link>
+          </div>
+          <p className="hero-quicksteps" data-reveal>{t.heroSteps}</p>
         </div>
       </section>
 

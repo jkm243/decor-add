@@ -27,7 +27,7 @@ export async function GET(
 
   const download = new URL(request.url).searchParams.get("download") === "1";
   if (download) {
-    const limit = checkRateLimit(`download:${clientIp(request)}`, 120, RATE_WINDOW_10_MIN);
+    const limit = checkRateLimit(`download:${clientIp(request)}`, 300, RATE_WINDOW_10_MIN);
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Trop de téléchargements successifs. Réessayez dans quelques minutes." },

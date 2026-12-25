@@ -21,12 +21,11 @@ export default function ArchiveGallery({
         eyebrow: "ARCHIVES / HALL OF FAME · 2017–2021",
         title: "Les souvenirs",
         accent: "restent.",
-        description: "Un retour en images sur les fêtes et les moments partagés au fil des années. Ouvrez une photo pour la voir en grand et la télécharger.",
+        description: "Un retour en images sur les fêtes et les moments partagés au fil des années. Ouvrez une photo pour la voir en grand.",
         all: "Voir toutes les photos",
         count: `${images.length} photos`,
         back: "Retour à l’accueil",
         imageAlt: (index: number) => `Souvenir d’archive ${index + 1}`,
-        download: "Télécharger",
         open: "Agrandir",
         more: "Voir plus de photos",
         shown: (shown: number, total: number) => `${shown} sur ${total} photos affichées`,
@@ -38,12 +37,11 @@ export default function ArchiveGallery({
         eyebrow: "ARCHIVES / HALL OF FAME · 2017–2021",
         title: "Good times",
         accent: "stay.",
-        description: "A look back at the celebrations and moments shared over the years. Open a photo to view it large and download it.",
+        description: "A look back at the celebrations and moments shared over the years. Open a photo to view it large.",
         all: "Explore all photos",
         count: `${images.length} photos`,
         back: "Back to home",
         imageAlt: (index: number) => `Archive memory ${index + 1}`,
-        download: "Download",
         open: "Enlarge",
         more: "Load more photos",
         shown: (shown: number, total: number) => `${shown} of ${total} photos shown`,
@@ -97,7 +95,7 @@ export default function ArchiveGallery({
         {visibleImages.map((image, index) => {
           const source = `/archives/${encodeURIComponent(image)}`;
           return (
-            <figure className="archive-card" key={image} data-reveal>
+            <figure className="archive-card" key={image} data-reveal data-photo-protect>
               <button className="archive-open" type="button" onClick={() => setActiveIndex(index)} aria-label={`${copy.open} — ${copy.imageAlt(index)}`}>
                 <Image
                   src={source}
@@ -107,9 +105,6 @@ export default function ArchiveGallery({
                   quality={72}
                 />
               </button>
-              <a className="archive-download" href={source} download={image} aria-label={`${copy.download} — ${copy.imageAlt(index)}`}>
-                ↓ <span>{copy.download}</span>
-              </a>
               <figcaption>{String(index + 1).padStart(2, "0")}</figcaption>
             </figure>
           );
@@ -133,7 +128,7 @@ export default function ArchiveGallery({
           <div className="archive-lightbox-body">
             <button className="archive-lightbox-close" type="button" onClick={() => setActiveIndex(null)} aria-label={copy.close}>×</button>
             <button className="archive-lightbox-nav prev" type="button" onClick={() => step(-1)} aria-label={copy.previous}>←</button>
-            <figure>
+            <figure data-photo-protect>
               <Image
                 src={`/archives/${encodeURIComponent(activeImage)}`}
                 alt={copy.imageAlt(activeIndex ?? 0)}
@@ -145,9 +140,6 @@ export default function ArchiveGallery({
               />
               <figcaption>
                 <span>{copy.imageAlt(activeIndex ?? 0)} · {String((activeIndex ?? 0) + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</span>
-                <a className="button button-primary" href={`/archives/${encodeURIComponent(activeImage)}`} download={activeImage}>
-                  {copy.download} <span>↓</span>
-                </a>
               </figcaption>
             </figure>
             <button className="archive-lightbox-nav next" type="button" onClick={() => step(1)} aria-label={copy.next}>→</button>

@@ -4,10 +4,11 @@ import { hasAdminSession } from "@/app/lib/admin-auth";
 import { getCloudinary, CloudinaryNotConfiguredError } from "@/app/lib/cloudinary";
 import { prisma } from "@/app/lib/prisma";
 import { checkRateLimit, clientIp, RATE_WINDOW_10_MIN } from "@/app/lib/rate-limit";
+import { effectiveStorageLimit } from "@/app/lib/storage";
 import { getCurrentUserId } from "@/app/lib/user-session";
 import { ensureTemplateRecord } from "@/app/lib/template-data";
 
-const MAX_CREATION_BYTES = 50 * 1024 * 1024;
+const MAX_CREATION_BYTES = 100 * 1024 * 1024;
 const MAX_TEMPLATE_BYTES = 10 * 1024 * 1024;
 
 type SignRequest = {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       if (!(await hasAdminSession())) {
         return NextResponse.json({ error: "Accès interdit." }, { status: 401 });
       }
-      const adminLimit = checkRateLimit(`sign-template:${clientIp(request)}`, 30, RATE_WINDOW_10_MIN);
+      const adminLimit = checkRateLimit(`sign-template:${clientIp(request)}`, 60, RATE_WINDOW_10_MIN);
       if (!adminLimit.allowed) {
         return NextResponse.json(
           { error: "Trop de préparations de téléversement. Réessayez dans quelques minutes." },
@@ -76,8 +77,8 @@ export async function POST(request: Request) {
     if (!userId) {
       return NextResponse.json({ error: "Connectez-vous avant d’enregistrer votre création." }, { status: 401 });
     }
-    const userLimit = checkRateLimit(`sign:${userId}`, 40, RATE_WINDOW_10_MIN);
-    const ipLimit = checkRateLimit(`sign-ip:${clientIp(request)}`, 200, RATE_WINDOW_10_MIN);
+    const userLimit = checkRateLimit(`sign:${userId}`, 120, RATE_WINDOW_10_MIN);
+    const ipLimit = checkRateLimit(`sign-ip:${clientIp(request)}`, 600, RATE_WINDOW_10_MIN);
     if (!userLimit.allowed || !ipLimit.allowed) {
       const retry = Math.max(userLimit.retryAfterSec, ipLimit.retryAfterSec);
       return NextResponse.json(
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
       !isValidFileSize(payload.fileSize, MAX_CREATION_BYTES)
     ) {
       return NextResponse.json(
-        { error: "Fichier invalide. Choisissez un JPG ou une vidéo MP4 de 50 Mo maximum." },
+        { error: "Fichier invalide. Choisissez un JPG ou une vidéo MP4 de 100 Mo maximum." },
         { status: 400 },
       );
     }
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
     if (!template) {
       return NextResponse.json({ error: "Ce cadre n’est plus disponible." }, { status: 404 });
     }
-    if (user.storageUsed + payload.fileSize > user.storageLimit) {
+    if (user.storageUsed + payload.fileSize > effectiveStorageLimit(user.storageLimit)) {
       return NextResponse.json(
         { error: "Votre espace est plein. Supprimez une ancienne création avant de continuer." },
         { status: 413 },

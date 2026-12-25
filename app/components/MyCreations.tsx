@@ -63,7 +63,7 @@ export default function MyCreations({
         <div className="my-creations-grid">
           {creations.map((creation) => (
             <article className="my-creation-card" key={creation.id}>
-              <Link href={`/creation/${creation.id}`} className="my-creation-media">
+              <Link href={`/creation/${creation.id}`} className="my-creation-media" data-photo-protect>
                 {creation.mediaType === "VIDEO"
                   ? <video src={creation.mediaUrl} muted playsInline preload="metadata" crossOrigin="anonymous" />
                   : <Image src={creation.mediaUrl} alt={creation.templateTitle} width={720} height={1280} loading="lazy" unoptimized crossOrigin="anonymous" />}

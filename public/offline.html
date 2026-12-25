@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#360a0d" />
+    <title>Hors ligne — DecorAdd</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { min-height: 100%; }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 32px 20px;
+        background:
+          radial-gradient(800px 600px at 85% 0%, rgba(244, 226, 150, 0.16), transparent 62%),
+          radial-gradient(700px 600px at 0% 100%, rgba(122, 25, 32, 0.72), transparent 64%),
+          #360a0d;
+        color: #f7f1e5;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      main { max-width: 440px; }
+      .star { font-size: 56px; color: #f4e296; line-height: 1; }
+      .brand { margin-top: 12px; color: #f4e296; font-size: 14px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; }
+      h1 { margin-top: 28px; color: #f4e296; font-size: clamp(34px, 9vw, 54px); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; }
+      p { margin-top: 16px; color: rgba(247, 241, 229, 0.82); font-size: 15px; line-height: 1.6; }
+      button { margin-top: 28px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #f4e296; color: #360a0d; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+      .alt { margin-top: 20px; font-size: 12px; color: rgba(247, 241, 229, 0.55); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="star" aria-hidden="true">✦</div>
+      <div class="brand">Decor-Add</div>
+      <h1>Pas de connexion.</h1>
+      <p>Reconnecte-toi pour retrouver les cadres, créer ton visuel et le partager. L’application reste installée sur ton appareil.</p>
+      <button type="button" onclick="location.reload()">Réessayer ↻</button>
+      <p class="alt">No connection — reconnect to continue.</p>
+    </main>
+  </body>
+</html>

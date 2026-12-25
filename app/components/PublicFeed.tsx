@@ -49,7 +49,7 @@ export default function PublicFeed({
       {visibleItems.length ? (
         <div className="public-feed-grid">
           {visibleItems.map((item) => (
-            <a className="public-feed-card" href={item.mediaUrl} target="_blank" rel="noreferrer" key={item.id}>
+            <a className="public-feed-card" href={item.mediaUrl} target="_blank" rel="noreferrer" key={item.id} data-photo-protect>
               {item.mediaType === "VIDEO"
                 ? <video src={item.mediaUrl} poster={item.previewUrl} muted playsInline preload="metadata" crossOrigin="anonymous" />
                 : <Image src={item.previewUrl} alt={`Création ${item.templateTitle}`} width={800} height={1422} loading="lazy" unoptimized crossOrigin="anonymous" />}

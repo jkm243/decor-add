@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import NextImage from "next/image";
-import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/app/components/LanguageProvider";
 import { EmailField, PhoneField } from "@/app/components/ContactFields";
@@ -24,6 +24,30 @@ type Media = {
   file: File;
   url: string;
   type: "image" | "video";
+};
+type ExtraAudio = {
+  file: File;
+  url: string;
+  name: string;
+};
+type AudioGraph = {
+  ctx: AudioContext;
+  dest: MediaStreamAudioDestinationNode;
+  videoSource: MediaElementAudioSourceNode;
+  videoElement: HTMLVideoElement;
+  audioSource: MediaElementAudioSourceNode | null;
+  audioElement: HTMLAudioElement | null;
+  videoGain: GainNode;
+  audioGain: GainNode;
+};
+type PreviewGesture = {
+  pointers: Map<number, { x: number; y: number }>;
+  startX: number;
+  startY: number;
+  startFrameX: number;
+  startFrameY: number;
+  startDist: number;
+  startScale: number;
 };
 
 const copy = {
@@ -72,7 +96,27 @@ const copy = {
     uploadError: "La sauvegarde a échoué. Vérifiez votre connexion puis réessayez.",
     photo: "Photo",
     video: "Vidéo",
-    formats: "JPG, PNG, MP4 · depuis votre appareil",
+    formats: "Images & vidéos · tous formats",
+    fileError: "Ce fichier n’est pas une image ou une vidéo. Choisis un autre fichier.",
+    imageTooLarge: "Cette image dépasse 100 Mo. Choisis une image plus légère.",
+    mediaDecodeError: "Ton navigateur ne peut pas lire ce format. Essaie une vidéo MP4 ou MOV.",
+    frameTitle: "Le cadre",
+    frameHintDesktop: "Déplace et agrandis le cadre avec les curseurs ci-dessous.",
+    frameHintTouch: "Glisse le cadre avec ton doigt pour le déplacer. Pince avec deux doigts pour l’agrandir ou le réduire.",
+    frameSize: "Taille du cadre",
+    frameX: "Cadre · horizontale",
+    frameY: "Cadre · verticale",
+    frameReset: "Recentrer le cadre",
+    mediaTitle: "Ta photo / ta vidéo",
+    recording: "Enregistrement de la vidéo…",
+    audioTitle: "Ajouter un audio",
+    audioHint: "Musique, voix ou son de ton téléphone : il remplacera le son d’origine de la vidéo.",
+    audioAdd: "Choisir un audio",
+    audioReplace: "Remplacer",
+    audioRemove: "Retirer",
+    audioActive: "Audio ajouté",
+    audioOriginal: "Son d’origine de la vidéo",
+    audioError: "Ce fichier audio n’est pas pris en charge. Essaie un MP3, M4A, WAV ou AAC.",
   },
   EN: {
     back: "← Back to frames",
@@ -119,12 +163,71 @@ const copy = {
     uploadError: "Saving failed. Check your connection and try again.",
     photo: "Photo",
     video: "Video",
-    formats: "JPG, PNG, MP4 · from your device",
+    formats: "Images & videos · all formats",
+    fileError: "This file is not an image or a video. Choose another file.",
+    imageTooLarge: "This image exceeds 100 MB. Choose a lighter image.",
+    mediaDecodeError: "Your browser cannot read this format. Try an MP4 or MOV video.",
+    frameTitle: "The frame",
+    frameHintDesktop: "Move and enlarge the frame with the sliders below.",
+    frameHintTouch: "Drag the frame with your finger to move it. Pinch with two fingers to enlarge or reduce it.",
+    frameSize: "Frame size",
+    frameX: "Frame · horizontal",
+    frameY: "Frame · vertical",
+    frameReset: "Recenter frame",
+    mediaTitle: "Your photo / video",
+    recording: "Recording the video…",
+    audioTitle: "Add an audio track",
+    audioHint: "Music, voice or sound from your phone: it will replace the video’s original sound.",
+    audioAdd: "Choose audio",
+    audioReplace: "Replace",
+    audioRemove: "Remove",
+    audioActive: "Audio added",
+    audioOriginal: "Original video sound",
+    audioError: "This audio file is not supported. Try MP3, M4A, WAV or AAC.",
   },
 } as const;
 
-const MAX_SOURCE_BYTES = 100 * 1024 * 1024;
-const MAX_OUTPUT_BYTES = 50 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 100 * 1024 * 1024;
+const MAX_OUTPUT_BYTES = 100 * 1024 * 1024;
+const FRAME_MIN = 40;
+const FRAME_MAX = 220;
+const FRAME_POSITION_LIMIT = 600;
+const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|mkv|avi|3gp|3g2|mts|m2ts|ts|flv|ogv|wmv|asf|hevc)$/i;
+const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i;
+const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma|aiff?|3gp)$/i;
+
+/* FFmpeg.wasm est chargé une seule fois puis réutilisé : on évite de retélécharger
+   et recompiler le cœur (~30 Mo) à chaque conversion de vidéo. */
+let ffmpegPromise: Promise<import("@ffmpeg/ffmpeg").FFmpeg> | null = null;
+let ffmpegProgressHandler: ((progress: number) => void) | null = null;
+
+async function getFfmpeg() {
+  if (!ffmpegPromise) {
+    ffmpegPromise = (async () => {
+      const [{ FFmpeg }] = await Promise.all([import("@ffmpeg/ffmpeg")]);
+      const instance = new FFmpeg();
+      instance.on("progress", ({ progress }) => {
+        if (Number.isFinite(progress)) ffmpegProgressHandler?.(progress);
+      });
+      const corePath = `${window.location.origin}/ffmpeg`;
+      // Le cœur est servi depuis notre propre domaine : inutile de le convertir en
+      // blob URLs (la CSP de production n'autorise pas les scripts blob:).
+      await instance.load({
+        coreURL: `${corePath}/ffmpeg-core.js`,
+        wasmURL: `${corePath}/ffmpeg-core.wasm`,
+      });
+      return instance;
+    })().catch((error) => {
+      ffmpegPromise = null;
+      throw error;
+    });
+  }
+  return ffmpegPromise;
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
@@ -150,6 +253,14 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [zoom, setZoom] = useState(100);
   const [positionX, setPositionX] = useState(0);
   const [positionY, setPositionY] = useState(0);
+  const [frameScale, setFrameScale] = useState(100);
+  const [frameX, setFrameX] = useState(0);
+  const [frameY, setFrameY] = useState(0);
+  const [extraAudio, setExtraAudio] = useState<ExtraAudio | null>(null);
+  const [isTouchUi, setIsTouchUi] = useState(false);
+  const extraAudioElementRef = useRef<HTMLAudioElement | null>(null);
+  const audioGraphRef = useRef<AudioGraph | null>(null);
+  const gestureRef = useRef<PreviewGesture | null>(null);
   const [hasSession, setHasSession] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
   const [leadOpen, setLeadOpen] = useState(false);
@@ -202,6 +313,14 @@ export default function MediaEditor({ template }: { template: Template }) {
   }, [template.overlayUrl]);
 
   useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => setIsTouchUi(query.matches || navigator.maxTouchPoints > 0);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  useEffect(() => {
     if (!media) {
       mediaElementRef.current = null;
       return;
@@ -216,17 +335,26 @@ export default function MediaEditor({ template }: { template: Template }) {
       element.muted = true;
       element.loop = true;
       element.playsInline = true;
+      element.preload = "auto";
+      element.onerror = () => {
+        if (active) setError(t.mediaDecodeError);
+      };
       element.onloadeddata = () => {
         if (!active) return;
         const drawVideo = () => {
           drawPreviewRef.current();
           if (!element.paused && !element.ended) frameId = requestAnimationFrame(drawVideo);
         };
-        void element.play().then(drawVideo);
+        void element.play().then(drawVideo).catch(() => {
+          // Lecture automatique bloquée : le canvas s'affichera au premier geste.
+        });
       };
     } else {
       element.onload = () => {
         if (active) drawPreviewRef.current();
+      };
+      element.onerror = () => {
+        if (active) setError(t.mediaError);
       };
     }
     element.src = media.url;
@@ -234,9 +362,35 @@ export default function MediaEditor({ template }: { template: Template }) {
     return () => {
       active = false;
       cancelAnimationFrame(frameId);
+      if (element instanceof HTMLVideoElement) element.pause();
       element.src = "";
+      // Le nouveau média créera un nouvel élément : on repart d'un graphe audio neuf.
+      if (audioGraphRef.current) {
+        try { void audioGraphRef.current.ctx.close(); } catch { /* ignore */ }
+        audioGraphRef.current = null;
+      }
     };
-  }, [media]);
+  }, [media, t.mediaDecodeError, t.mediaError]);
+
+  useEffect(() => {
+    if (!extraAudio) {
+      extraAudioElementRef.current = null;
+      return;
+    }
+    const audio = new window.Audio(extraAudio.url);
+    audio.preload = "auto";
+    audio.loop = true;
+    extraAudioElementRef.current = audio;
+    return () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      extraAudioElementRef.current = null;
+    };
+  }, [extraAudio]);
+
+  useEffect(() => () => {
+    if (extraAudio?.url) URL.revokeObjectURL(extraAudio.url);
+  }, [extraAudio]);
 
   const drawPreview = useCallback(() => {
     const canvas = canvasRef.current;
@@ -258,8 +412,17 @@ export default function MediaEditor({ template }: { template: Template }) {
       drawWidth,
       drawHeight,
     );
-    context.drawImage(frameRef.current, 0, 0, canvas.width, canvas.height);
-  }, [positionX, positionY, zoom]);
+    // Le cadre peut être déplacé et agrandi indépendamment de la photo.
+    const frameWidth = canvas.width * (frameScale / 100);
+    const frameHeight = canvas.height * (frameScale / 100);
+    context.drawImage(
+      frameRef.current,
+      (canvas.width - frameWidth) / 2 + frameX,
+      (canvas.height - frameHeight) / 2 + frameY,
+      frameWidth,
+      frameHeight,
+    );
+  }, [positionX, positionY, zoom, frameScale, frameX, frameY]);
 
   drawPreviewRef.current = drawPreview;
 
@@ -271,24 +434,161 @@ export default function MediaEditor({ template }: { template: Template }) {
     if (media?.url) URL.revokeObjectURL(media.url);
   }, [media]);
 
+  function resetFrame() {
+    setFrameScale(100);
+    setFrameX(0);
+    setFrameY(0);
+  }
+
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setError("");
-    if (file.size > MAX_SOURCE_BYTES || (!file.type.startsWith("image/") && !file.type.startsWith("video/"))) {
-      setError(language === "FR" ? "Fichier invalide ou trop volumineux (100 Mo maximum)." : "Invalid or oversized file (100 MB maximum).");
+    const isVideo = file.type.startsWith("video/") || VIDEO_EXTENSIONS.test(file.name);
+    const isImage = !isVideo && (file.type.startsWith("image/") || IMAGE_EXTENSIONS.test(file.name));
+    if (!isVideo && !isImage) {
+      setError(t.fileError);
       event.target.value = "";
       return;
     }
+    if (isImage && file.size > MAX_IMAGE_BYTES) {
+      setError(t.imageTooLarge);
+      event.target.value = "";
+      return;
+    }
+    // Les vidéos sont acceptées quelle que soit leur taille : elles sont réduites
+    // au format 9:16 puis ré-encodées légèrement pendant le traitement.
     if (media?.url) URL.revokeObjectURL(media.url);
+    setExtraAudio(null);
     setMedia({
       file,
       url: URL.createObjectURL(file),
-      type: file.type.startsWith("video/") ? "video" : "image",
+      type: isVideo ? "video" : "image",
     });
     setZoom(100);
     setPositionX(0);
     setPositionY(0);
+    resetFrame();
+  }
+
+  function chooseAudio(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError("");
+    if (!(file.type.startsWith("audio/") || AUDIO_EXTENSIONS.test(file.name))) {
+      setError(t.audioError);
+      event.target.value = "";
+      return;
+    }
+    setExtraAudio({ file, url: URL.createObjectURL(file), name: file.name });
+    event.target.value = "";
+  }
+
+  function clearAudio() {
+    setExtraAudio(null);
+    const input = document.getElementById("audioInput") as HTMLInputElement | null;
+    if (input) input.value = "";
+  }
+
+  function onPreviewPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const gesture = gestureRef.current;
+    const pointers = gesture?.pointers ?? new Map<number, { x: number; y: number }>();
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) {
+      gestureRef.current = {
+        pointers,
+        startX: event.clientX,
+        startY: event.clientY,
+        startFrameX: frameX,
+        startFrameY: frameY,
+        startDist: 0,
+        startScale: frameScale,
+      };
+    } else if (pointers.size === 2) {
+      const [first, second] = [...pointers.values()];
+      gestureRef.current = {
+        pointers,
+        startX: event.clientX,
+        startY: event.clientY,
+        startFrameX: frameX,
+        startFrameY: frameY,
+        startDist: Math.hypot(first.x - second.x, first.y - second.y) || 1,
+        startScale: frameScale,
+      };
+    }
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+  }
+
+  function onPreviewPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = gestureRef.current;
+    const canvas = canvasRef.current;
+    if (!gesture || !canvas || !gesture.pointers.has(event.pointerId)) return;
+    gesture.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (gesture.pointers.size === 1) {
+      // Conversion des pixels écran en pixels du canvas (720 × 1280).
+      const ratio = canvas.width / rect.width;
+      setFrameX(clamp(Math.round(gesture.startFrameX + (event.clientX - gesture.startX) * ratio), -FRAME_POSITION_LIMIT, FRAME_POSITION_LIMIT));
+      setFrameY(clamp(Math.round(gesture.startFrameY + (event.clientY - gesture.startY) * ratio), -FRAME_POSITION_LIMIT, FRAME_POSITION_LIMIT));
+    } else if (gesture.pointers.size >= 2) {
+      const [first, second] = [...gesture.pointers.values()];
+      const distance = Math.hypot(first.x - second.x, first.y - second.y);
+      setFrameScale(clamp(Math.round((gesture.startScale * distance) / gesture.startDist), FRAME_MIN, FRAME_MAX));
+    }
+  }
+
+  function onPreviewPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+    gesture.pointers.delete(event.pointerId);
+    if (gesture.pointers.size === 0) {
+      gestureRef.current = null;
+    } else if (gesture.pointers.size === 1) {
+      const remaining = [...gesture.pointers.values()][0];
+      gesture.startX = remaining.x;
+      gesture.startY = remaining.y;
+      gesture.startFrameX = frameX;
+      gesture.startFrameY = frameY;
+      gesture.startDist = 0;
+    }
+  }
+
+  function ensureAudioGraph(video: HTMLVideoElement, audioEl: HTMLAudioElement | null): AudioGraph | null {
+    const Ctor = window.AudioContext ??
+      (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    let graph = audioGraphRef.current;
+    if (!graph || graph.ctx.state === "closed" || graph.videoElement !== video) {
+      try { void graph?.ctx.close(); } catch { /* ignore */ }
+      const ctx = new Ctor();
+      const dest = ctx.createMediaStreamDestination();
+      const videoSource = ctx.createMediaElementSource(video);
+      const videoGain = ctx.createGain();
+      const audioGain = ctx.createGain();
+      videoSource.connect(videoGain);
+      videoGain.connect(dest);
+      audioGain.connect(dest);
+      graph = { ctx, dest, videoSource, videoElement: video, audioSource: null, audioElement: null, videoGain, audioGain };
+      audioGraphRef.current = graph;
+    }
+    if (audioEl) {
+      // Audio personnalisé : il remplace le son d'origine de la vidéo via les gains.
+      if (graph.audioElement !== audioEl || !graph.audioSource) {
+        if (graph.audioSource) {
+          try { graph.audioSource.disconnect(); } catch { /* ignore */ }
+        }
+        graph.audioSource = graph.ctx.createMediaElementSource(audioEl);
+        graph.audioSource.connect(graph.audioGain);
+        graph.audioElement = audioEl;
+      }
+    }
+    // La source vidéo reste toujours connectée (gain à 0 si un audio la remplace) :
+    // la déconnecter complètement figeait la lecture de la vidéo dans Chromium.
+    graph.videoGain.gain.value = audioEl ? 0 : 1;
+    graph.audioGain.gain.value = audioEl ? 1 : 0;
+    return graph;
   }
 
   async function renderVideo(): Promise<Blob> {
@@ -302,75 +602,141 @@ export default function MediaEditor({ template }: { template: Template }) {
     const mimeType = [
       "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
       "video/mp4",
+      "video/webm;codecs=vp8,opus",
       "video/webm;codecs=vp9,opus",
       "video/webm",
     ].find((candidate) => MediaRecorder.isTypeSupported(candidate));
     if (!mimeType) throw new Error(language === "FR" ? "Votre navigateur ne peut pas encoder cette vidéo." : "Your browser cannot encode this video.");
 
+    const audioEl = extraAudio ? extraAudioElementRef.current : null;
+    let graph: AudioGraph | null = null;
+    try {
+      graph = ensureAudioGraph(video, audioEl);
+    } catch {
+      graph = null;
+    }
+
     const stream = canvas.captureStream(30);
-    const videoWithCapture = video as HTMLVideoElement & {
-      captureStream?: () => MediaStream;
-      mozCaptureStream?: () => MediaStream;
-    };
-    const sourceStream = videoWithCapture.captureStream?.() ?? videoWithCapture.mozCaptureStream?.();
-    sourceStream?.getAudioTracks().forEach((track) => stream.addTrack(track));
-    const recorder = new MediaRecorder(stream, { mimeType });
+    const audioTracks = graph?.dest.stream.getAudioTracks() ?? [];
+    audioTracks.forEach((track) => stream.addTrack(track));
+    if (!graph && !audioEl) {
+      // Repli pour les navigateurs sans Web Audio : l'ancienne capture du son de la vidéo.
+      const videoWithCapture = video as HTMLVideoElement & {
+        captureStream?: () => MediaStream;
+        mozCaptureStream?: () => MediaStream;
+      };
+      const sourceStream = videoWithCapture.captureStream?.() ?? videoWithCapture.mozCaptureStream?.();
+      sourceStream?.getAudioTracks().forEach((track) => stream.addTrack(track));
+    }
+
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, {
+        mimeType,
+        videoBitsPerSecond: 2_200_000,
+        audioBitsPerSecond: 128_000,
+      });
+    } catch {
+      recorder = new MediaRecorder(stream, { mimeType });
+    }
     const chunks: BlobPart[] = [];
 
-    return new Promise((resolve, reject) => {
+    return new Promise<Blob>((resolve, reject) => {
+      let settled = false;
+      let timer: number | null = null;
+      const cleanup = () => {
+        if (timer !== null) window.clearInterval(timer);
+        video.onended = null;
+        if (audioEl) {
+          audioEl.pause();
+          try { audioEl.currentTime = 0; } catch { /* ignore */ }
+        }
+        // On garde la piste audio du graphe pour les prochains enregistrements ;
+        // seule la piste vidéo du canvas est arrêtée.
+        stream.getVideoTracks().forEach((track) => track.stop());
+        video.pause();
+        video.loop = true;
+        video.muted = true;
+        try { video.currentTime = 0; } catch { /* ignore */ }
+        // Recharge le média pour relancer l'aperçu (boucle de dessin) après l'enregistrement.
+        try { video.load(); } catch { /* ignore */ }
+      };
+
       recorder.ondataavailable = (event) => {
         if (event.data.size) chunks.push(event.data);
       };
       recorder.onerror = () => {
-        sourceStream?.getTracks().forEach((track) => track.stop());
-        stream.getTracks().forEach((track) => track.stop());
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(new Error(t.uploadError));
       };
       recorder.onstop = () => {
-        video.onended = null;
-        sourceStream?.getTracks().forEach((track) => track.stop());
-        stream.getTracks().forEach((track) => track.stop());
-        resolve(new Blob(chunks, { type: recorder.mimeType }));
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
       };
-      video.currentTime = 0;
-      video.muted = false;
-      video.loop = false;
+
       video.onended = () => {
-        if (recorder.state === "recording") recorder.stop();
+        if (recorder.state !== "inactive") recorder.stop();
       };
-      recorder.start();
-      if (video.paused) {
-        void video.play().catch((caught: unknown) => {
-          if (recorder.state === "recording") recorder.stop();
-          reject(caught);
-        });
-      }
+
+      (async () => {
+        try {
+          setStatus(`${t.recording} 0 %`);
+          // À appeler dans le geste utilisateur (clic sur Générer) pour débloquer l'audio.
+          if (graph) void graph.ctx.resume();
+          video.pause();
+          video.loop = false;
+          video.muted = false;
+          try { video.currentTime = 0; } catch { /* ignore */ }
+          if (audioEl) {
+            audioEl.pause();
+            audioEl.loop = true;
+            try { audioEl.currentTime = 0; } catch { /* ignore */ }
+          }
+          recorder.start(250);
+          const playVideo = video.play();
+          if (audioEl) void audioEl.play().catch(() => { /* silencieux si bloqué */ });
+          await playVideo;
+          const total = Number.isFinite(video.duration) ? video.duration : 0;
+          timer = window.setInterval(() => {
+            if (total > 0) {
+              const percent = Math.min(99, Math.max(0, Math.round((video.currentTime / total) * 100)));
+              setStatus(`${t.recording} ${percent} %`);
+            }
+          }, 250);
+        } catch (caught) {
+          if (settled) return;
+          settled = true;
+          try { if (recorder.state !== "inactive") recorder.stop(); } catch { /* ignore */ }
+          cleanup();
+          reject(caught instanceof Error ? caught : new Error(t.uploadError));
+        }
+      })();
     });
   }
 
-  async function convertToMp4(blob: Blob): Promise<Blob> {
+  async function convertToMp4(blob: Blob, onProgress?: (progress: number) => void): Promise<Blob> {
     setStatus(t.transcode);
-    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
-      import("@ffmpeg/ffmpeg"),
-      import("@ffmpeg/util"),
-    ]);
-    const ffmpeg = new FFmpeg();
-    const corePath = `${window.location.origin}/ffmpeg`;
+    const ffmpeg = await getFfmpeg();
     const inputName = `source-${Date.now()}.webm`;
     const outputName = `wishes-${Date.now()}.mp4`;
+    ffmpegProgressHandler = onProgress ?? null;
     try {
-      await ffmpeg.load({
-        coreURL: await toBlobURL(`${corePath}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${corePath}/ffmpeg-core.wasm`, "application/wasm"),
-      });
       await ffmpeg.writeFile(inputName, new Uint8Array(await blob.arrayBuffer()));
       const exitCode = await ffmpeg.exec([
         "-i", inputName,
+        // La sortie est réduite à 540 × 960 (format story) : le fichier final reste
+        // léger et l'encodage est nettement plus rapide, même sur téléphone.
+        "-vf", "scale=540:960",
         "-c:v", "libx264",
         "-preset", "ultrafast",
-        "-crf", "26",
+        "-crf", "28",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
+        "-b:a", "128k",
         "-movflags", "+faststart",
         outputName,
       ]);
@@ -379,8 +745,15 @@ export default function MediaEditor({ template }: { template: Template }) {
       if (typeof output === "string") throw new Error(t.uploadError);
       const bytes = Uint8Array.from(output);
       return new Blob([bytes.buffer as ArrayBuffer], { type: "video/mp4" });
+    } catch (error) {
+      // Une instance FFmpeg en erreur peut rester bloquée : on en recréera une.
+      try { await ffmpeg.terminate(); } catch { /* ignore */ }
+      ffmpegPromise = null;
+      throw error;
     } finally {
-      await ffmpeg.terminate();
+      ffmpegProgressHandler = null;
+      try { await ffmpeg.deleteFile(inputName); } catch { /* ignore */ }
+      try { await ffmpeg.deleteFile(outputName); } catch { /* ignore */ }
     }
   }
 
@@ -396,9 +769,12 @@ export default function MediaEditor({ template }: { template: Template }) {
     try {
       let blob = media.type === "image" ? await canvasBlob(canvasRef.current!) : await renderVideo();
       if (media.type === "video" && !blob.type.startsWith("video/mp4")) {
-        blob = await convertToMp4(blob);
+        blob = await convertToMp4(blob, (progress) => {
+          const percent = Math.min(100, Math.max(0, Math.round(progress * 100)));
+          setStatus(`${t.transcode} ${percent} %`);
+        });
       }
-      if (blob.size > MAX_OUTPUT_BYTES) throw new Error(language === "FR" ? "Le fichier dépasse la limite de 50 Mo." : "The file exceeds the 50 MB limit.");
+      if (blob.size > MAX_OUTPUT_BYTES) throw new Error(language === "FR" ? "Le fichier dépasse la limite de 100 Mo." : "The file exceeds the 100 MB limit.");
       const contentType = media.type === "image"
         ? "image/jpeg"
         : blob.type.startsWith("video/mp4") ? "video/mp4" : "video/webm";
@@ -628,15 +1004,68 @@ export default function MediaEditor({ template }: { template: Template }) {
               <span className="upload-icon">↑</span>
               <span><strong>{media?.file.name ?? t.choose}</strong><small>{t.formats}</small></span>
               <span className="upload-action">{t.browse}</span>
-              <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={chooseMedia} />
+              <input type="file" id="mediaInput" accept="image/*,video/*" onChange={chooseMedia} />
             </label>
             <p className="editor-status" aria-live="polite">{status}</p>
             {setupWarning && <p className="template-load-error" role="status">{setupWarning}</p>}
-            <div className="editor-preview" style={{ display: media ? "block" : "none" }}>
+            {media?.type === "video" && (
+              <div className="editor-audio">
+                <div className="editor-audio-head">
+                  <div>
+                    <strong>{t.audioTitle}</strong>
+                    <p>{t.audioHint}</p>
+                  </div>
+                  <div className="editor-audio-actions">
+                    <label className="editor-audio-btn" htmlFor="audioInput">
+                      {extraAudio ? t.audioReplace : t.audioAdd}
+                    </label>
+                    {extraAudio && (
+                      <button className="editor-audio-remove" type="button" onClick={clearAudio}>
+                        {t.audioRemove}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="editor-audio-state">
+                  {extraAudio ? `♪ ${t.audioActive} : ${extraAudio.name}` : `♪ ${t.audioOriginal}`}
+                </p>
+                {extraAudio && (
+                  <audio className="editor-audio-player" controls preload="metadata" src={extraAudio.url} />
+                )}
+                <input
+                  id="audioInput"
+                  className="editor-audio-input"
+                  type="file"
+                  accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.amr,.3gp"
+                  onChange={chooseAudio}
+                />
+              </div>
+            )}
+            {isTouchUi && media && <p className="editor-gesture-hint">👆 {t.frameHintTouch}</p>}
+            <div
+              className="editor-preview"
+              style={{ display: media ? "block" : "none" }}
+              onPointerDown={onPreviewPointerDown}
+              onPointerMove={onPreviewPointerMove}
+              onPointerUp={onPreviewPointerEnd}
+              onPointerCancel={onPreviewPointerEnd}
+            >
               <canvas ref={canvasRef} width={720} height={1280} />
             </div>
             <div className="editor-controls" style={{ display: media ? "block" : "none" }}>
-              <div className="controls-heading"><h3>{t.adjust}</h3><span>{language === "FR" ? "GLISSER POUR AJUSTER" : "DRAG TO ADJUST"}</span></div>
+              <div className="controls-heading">
+                <h3>{t.frameTitle}</h3>
+                <span>{isTouchUi ? (language === "FR" ? "GLISSER / PINCER" : "DRAG / PINCH") : (language === "FR" ? "CURSEURS" : "SLIDERS")}</span>
+              </div>
+              {!isTouchUi && <p className="frame-hint">{t.frameHintDesktop}</p>}
+              <div className="editor-range"><label htmlFor="frameScaleRange">{t.frameSize}: {frameScale}%</label><input id="frameScaleRange" type="range" min={FRAME_MIN} max={FRAME_MAX} value={frameScale} onChange={(event) => setFrameScale(Number(event.target.value))} /></div>
+              <div className="editor-range"><label htmlFor="frameXRange">{t.frameX}: {frameX}</label><input id="frameXRange" type="range" min={-FRAME_POSITION_LIMIT} max={FRAME_POSITION_LIMIT} value={frameX} onChange={(event) => setFrameX(Number(event.target.value))} /></div>
+              <div className="editor-range"><label htmlFor="frameYRange">{t.frameY}: {frameY}</label><input id="frameYRange" type="range" min={-FRAME_POSITION_LIMIT} max={FRAME_POSITION_LIMIT} value={frameY} onChange={(event) => setFrameY(Number(event.target.value))} /></div>
+              <button className="text-link frame-reset" type="button" onClick={resetFrame}>{t.frameReset} ↺</button>
+              <div className="controls-heading editor-media-heading">
+                <h3>{t.mediaTitle}</h3>
+                <span>{language === "FR" ? "CURSEURS" : "SLIDERS"}</span>
+              </div>
               <div className="editor-range"><label htmlFor="zoomRange">{t.zoom}: {zoom}%</label><input id="zoomRange" type="range" min="10" max="300" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></div>
               <div className="editor-range"><label htmlFor="posXRange">{t.x}: {positionX}</label><input id="posXRange" type="range" min="-500" max="500" value={positionX} onChange={(event) => setPositionX(Number(event.target.value))} /></div>
               <div className="editor-range"><label htmlFor="posYRange">{t.y}: {positionY}</label><input id="posYRange" type="range" min="-500" max="500" value={positionY} onChange={(event) => setPositionY(Number(event.target.value))} /></div>

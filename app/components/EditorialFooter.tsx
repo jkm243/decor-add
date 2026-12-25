@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import InstallAppButton from "@/app/components/InstallAppButton";
 import { trackEvent } from "@/app/lib/analytics";
 
 type AgencyTarget = "website" | "email" | "phone";
@@ -93,6 +94,7 @@ export default function EditorialFooter() {
             : "✦ DECOR-ADD © 2026 — A JKM CONCEPTION CREATION (JKMCONCEPTION.COM)"}
         </span>
         <div className="footer-bottom-links">
+          <InstallAppButton />
           <span>{isFrench ? "FAIT POUR ÊTRE PARTAGÉ" : "MADE TO BE SHARED"}</span>
           <Link className="footer-admin-link" href="/admin/login" aria-label={isFrench ? "Administration" : "Administration"}>
             Admin

@@ -15,7 +15,7 @@ model User {
   consentDate  DateTime?
   role         Role       @default(USER)
   storageUsed  Int        @default(0)
-  storageLimit Int        @default(52428800)
+  storageLimit Int        @default(104857600)
   pinHash      String?
   creations    Creation[]
   createdAt    DateTime   @default(now())

@@ -1,8 +1,10 @@
-import { Metadata } from "next";
+import { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { LanguageProvider } from "@/app/components/LanguageProvider";
 import ScrollReveal from "@/app/components/ScrollReveal";
+import PhotoGuard from "@/app/components/PhotoGuard";
+import PwaRegister from "@/app/components/PwaRegister";
 import "./globals.css";
 
 const saira = localFont({
@@ -23,7 +25,20 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://decor-add.com"),
-  icons: { icon: "/icon.svg" },
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "DecorAdd",
+    statusBarStyle: "black-translucent",
+  },
   title: "DecorAdd 2026 — Créez vos vœux de Noël & Nouvel An en photo et vidéo",
   description:
     "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
@@ -49,6 +64,12 @@ export const metadata: Metadata = {
     description:
       "Personnalisez gratuitement vos photos et vidéos avec nos cadres exclusifs de Noël et du Nouvel An 2027. Création instantanée sur mobile et partage direct WhatsApp & Instagram. Une création JKM Conception.",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#360a0d",
+  width: "device-width",
+  initialScale: 1,
 };
 
 const jsonLd = {
@@ -90,6 +111,8 @@ export default function RootLayout({
         />
         <LanguageProvider>
           <ScrollReveal />
+          <PhotoGuard />
+          <PwaRegister />
           {children}
         </LanguageProvider>
         {gaId ? <GoogleAnalytics gaId={gaId} /> : null}

@@ -2,6 +2,7 @@ import RecoveryForm from "@/app/components/RecoveryForm";
 import MyCreations from "@/app/components/MyCreations";
 import { CustomerPageHeader, CustomerPageIntro } from "@/app/components/CustomerPageChrome";
 import { getCurrentUserId } from "@/app/lib/user-session";
+import { effectiveStorageLimit } from "@/app/lib/storage";
 import { prisma } from "@/app/lib/prisma";
 import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
 
@@ -31,7 +32,7 @@ export default async function MyCreationsPage() {
         {user ? (
           <MyCreations
             storageUsed={user.storageUsed}
-            storageLimit={user.storageLimit}
+            storageLimit={effectiveStorageLimit(user.storageLimit)}
             initialCreations={user.creations.map((creation) => ({
               id: creation.id,
               mediaType: creation.mediaType,

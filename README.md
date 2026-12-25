@@ -13,7 +13,7 @@ Ne commitez jamais `.env`. Utilisez des secrets aléatoires distincts d’au moi
 
 ## Stockage Cloudinary
 
-Configurez `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` dans `.env` et dans les variables du déploiement. L’API `/api/cloudinary/sign` vérifie la session participant ou administrateur, contrôle le type et la taille, puis signe les paramètres limités au dossier cible. Le navigateur envoie directement les créations JPG/MP4 (50 Mo maximum) et les cadres PNG (10 Mo maximum) vers l’endpoint `auto/upload` de Cloudinary; les fichiers ne transitent pas par les fonctions Vercel.
+Configurez `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` dans `.env` et dans les variables du déploiement. L’API `/api/cloudinary/sign` vérifie la session participant ou administrateur, contrôle le type et la taille, puis signe les paramètres limités au dossier cible. Le navigateur envoie directement les créations JPG/MP4 (100 Mo maximum) et les cadres PNG (10 Mo maximum) vers l’endpoint `auto/upload` de Cloudinary; les fichiers ne transitent pas par les fonctions Vercel. Chaque compte dispose de **100 Mo de stockage** (`User.storageLimit`, migration `20261225130000_storage_100mb`).
 
 Après le téléversement, le serveur relit les métadonnées via l’API Cloudinary, vérifie le dossier, le format et la taille, puis enregistre `secure_url`, `public_id`, le type média et les octets dans Neon. Le quota est contrôlé à la signature puis réservé de façon atomique lors de l’enregistrement. Les médias sont livrés par URL CDN Cloudinary; toute personne possédant une URL de livraison peut y accéder. Le mur public utilise `f_auto,q_auto,w_800` et une miniature optimisée pour les vidéos.
 
@@ -36,7 +36,7 @@ L’administrateur utilise `ADMIN_EMAIL`, `ADMIN_PASSWORD` et `ADMIN_SESSION_SEC
 - **Cache public** : `/api/templates` et `/api/feed` sont mis en cache côté serveur (Data Cache Next, `unstable_cache`) et côté CDN (`Cache-Control: public, s-maxage=…, stale-while-revalidate=…`). La fiche d'un cadre (`/editor/[templateId]`) est également mise en cache avec le tag `templates`, invalidé automatiquement depuis l'admin lors d'un ajout, d'une activation ou d'une suppression de cadre.
 - **Base de données** : client Prisma réutilisé entre les requêtes, `connection_limit=1`, `pool_timeout=10` et `connect_timeout=10` ajoutés automatiquement. Ne pas activer `pgbouncer=true` sur le pooler Neon (les requêtes restent bloquées : P1017/P2024). Pages admin limitées aux 200 dernières créations / 100 derniers messages / 60 derniers participants.
 - **Sessions** : `/api/auth/session` valide uniquement le cookie signé (plus de requête base à chaque ouverture de l'éditeur). PIN hachés/vérifiés avec `scrypt` asynchrone.
-- **Limitation de débit** (en mémoire, par IP ou utilisateur) : consentement 120/10 min, accès/PIN 120/10 min, contact 30/10 min, connexion admin 10/15 min, signatures de téléversement 40/10 min par utilisateur, finalisation 40/10 min, téléchargements 120/10 min. Middleware : toute requête API annonçant plus de 1 Mo est rejetée en 413.
+- **Limitation de débit** (en mémoire, par IP ou utilisateur) : consentement 120/10 min, accès/PIN 120/10 min, contact 30/10 min, connexion admin 10/15 min, signatures de téléversement 120/10 min par utilisateur (600/10 min par IP), finalisation 120/10 min, téléchargements 300/10 min. Middleware : toute requête API annonçant plus de 1 Mo est rejetée en 413.
 - **En-têtes de sécurité** : CSP (en production), `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`, `X-Robots-Tag: noindex` sur `/api`, `poweredByHeader` désactivé. COOP/COEP conservés pour FFmpeg.wasm.
 - **Images** : cache optimiseur porté à 30 jours, sortie WebP uniquement, tailles d'appareils ajustées.
 
@@ -69,9 +69,24 @@ Les événements personnalisés sont envoyés par `trackEvent` (`app/lib/analyti
 
 Les cadres festifs par défaut sont des SVG transparents originaux; l’administrateur peut ajouter ses propres PNG via le dashboard. `MediaRecorder` capture la vidéo dans le navigateur, puis FFmpeg.wasm la convertit en MP4 lorsque le navigateur produit du WebM. Le cœur FFmpeg est copié dans `public/ffmpeg` par les commandes `npm run dev` et `npm run build`.
 
+## Éditeur média (photo & vidéo)
+
+- **Import** : images et vidéos `image/*` / `video/*` (MP4, MOV, WebM, MKV… tout format décodable par le navigateur). Les vidéos sont acceptées **quelle que soit leur taille** ; seules les images sont plafonnées à 100 Mo.
+- **Son** : l’audio est capturé via Web Audio (`MediaElementAudioSourceNode` → `MediaStreamAudioDestinationNode`) et non plus par `video.captureStream()`, ce qui corrige l’absence de son sur iPhone/Safari. L’enregistrement choisit le MP4 natif quand le navigateur le supporte ; sinon WebM VP8/Opus est converti en MP4 **540×960** par FFmpeg.wasm (instance chargée une seule fois, cœur servi depuis `/ffmpeg`, pas de blob script pour rester compatible avec la CSP).
+- **Audio personnalisé** : pour une vidéo, le panneau « Ajouter un audio » permet de choisir un fichier audio du téléphone (MP3, M4A, WAV, AAC…) qui remplace le son d’origine via des gains Web Audio ; boucle s’il est plus court que la vidéo, coupé à la fin ; lecteur d’aperçu. Un bouton « Retirer » revient au son d’origine.
+- **Cadre** : le cadre (overlay) peut être agrandi et déplacé indépendamment du média. Sur ordinateur : trois curseurs (taille, position X/Y) ; sur mobile : glisser à un doigt + pincer à deux doigts, avec consigne affichée en toutes lettres au-dessus de l’aperçu (les curseurs restent disponibles).
+- **Photos de personnes** : clic droit, glisser-déposer, copie et appui long neutralisés dans les zones `data-photo-protect` (hero, mur, archives, créations) via `PhotoGuard` + CSS ; les boutons de téléchargement des archives ont été retirés. Une capture d’écran système ou une photo de l’écran ne peut pas être empêchée par une page web.
+- **Accueil** : le fan de 5 photos du hero affiche les 5 dernières créations publiques du mur (`previewUrl`, affiche vidéo comprise), complétées par des archives s’il y en a moins de 5. Les créations, suppressions et changements de visibilité admin appellent `revalidateTag("public-feed")` et `revalidatePath("/")` pour que la photo supprimée soit remplacée immédiatement par la précédente. Le hero propose aussi deux boutons : « Choisir mon cadre » → `/galerie` et « Comment ça marche ? » → `#how-it-works`.
+
+## PWA
+
+- `app/manifest.ts` exposé sur `/manifest.webmanifest` (nom, couleurs, `display: standalone`, icônes 192/512/maskable/apple-touch provenant de `public/icons/`).
+- `public/sw.js` : pages publiques en réseau d’abord puis cache de secours ; assets statiques (`/_next/`, `/icons/`, `/frames/`, `/archives/`) en stale-while-revalidate plafonné à 180 entrées ; **jamais** de cache pour `/api`, `/admin`, `/mes-creations`, `/creation`, ni pour les requêtes `Range` (lecture vidéo). `public/offline.html` sert de page hors-ligne.
+- Enregistrement par `PwaRegister` en production uniquement ; bouton « Installer l’application » dans le footer (`InstallAppButton`) : invite native `beforeinstallprompt` sur Chrome/Edge/Android, instructions Partager → « Sur l’écran d’accueil » sur iPhone/iPad. En-têtes `/sw.js` : `Cache-Control: no-cache` + `Service-Worker-Allowed: /` (dans `next.config.mjs`).
+
 ## Messages de contact (migration)
 
-La table `ContactMessage` est créée par la migration `20261211190000_contact_messages`. La migration `20261216180000_pin_access` ajoute `User.pinHash` et supprime l’ancienne table `LoginCode` (codes OTP). Si `npx prisma migrate deploy` ne peut pas joindre la base depuis un poste local, le script idempotent `node scripts/apply-contact-migration.js` crée la table, puis `npx prisma migrate resolve --applied 20261211190000_contact_messages` enregistre la migration comme appliquée.
+La table `ContactMessage` est créée par la migration `20261211190000_contact_messages`. La migration `20261216180000_pin_access` ajoute `User.pinHash` et supprime l’ancienne table `LoginCode` (codes OTP). La migration `20261225130000_storage_100mb` porte le quota de stockage par défaut à 100 Mo (`104857600`) et met à jour les comptes encore à 50 Mo. Si `npx prisma migrate deploy` ne peut pas joindre la base depuis un poste local, le script idempotent `node scripts/apply-contact-migration.js` crée la table, puis `npx prisma migrate resolve --applied 20261211190000_contact_messages` enregistre la migration comme appliquée.
 
 ## Validation et déploiement
 

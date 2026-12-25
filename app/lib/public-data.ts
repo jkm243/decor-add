@@ -163,4 +163,5 @@ async function loadFeed(): Promise<PublicFeedItem[]> {
 
 export const getPublicFeedItems = unstable_cache(loadFeed, ["decoradd-feed-v1"], {
   revalidate: 30,
+  tags: ["public-feed"],
 });
