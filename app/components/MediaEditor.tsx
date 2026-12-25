@@ -8,6 +8,7 @@ import { useLanguage } from "@/app/components/LanguageProvider";
 import { EmailField, PhoneField } from "@/app/components/ContactFields";
 import { DEFAULT_COUNTRY, validateEmail, validatePhone } from "@/app/lib/contact-validation";
 import EditorialFooter, { EditorialCallToAction } from "@/app/components/EditorialFooter";
+import GenerationOverlay from "@/app/components/GenerationOverlay";
 import { uploadToCloudinary } from "@/app/lib/cloudinary-upload";
 import { readJsonResponse } from "@/app/lib/read-json-response";
 import { trackEvent } from "@/app/lib/analytics";
@@ -44,10 +45,10 @@ type PreviewGesture = {
   pointers: Map<number, { x: number; y: number }>;
   startX: number;
   startY: number;
-  startFrameX: number;
-  startFrameY: number;
+  startPosX: number;
+  startPosY: number;
   startDist: number;
-  startScale: number;
+  startZoom: number;
 };
 
 const copy = {
@@ -100,23 +101,29 @@ const copy = {
     fileError: "Ce fichier n’est pas une image ou une vidéo. Choisis un autre fichier.",
     imageTooLarge: "Cette image dépasse 100 Mo. Choisis une image plus légère.",
     mediaDecodeError: "Ton navigateur ne peut pas lire ce format. Essaie une vidéo MP4 ou MOV.",
-    frameTitle: "Le cadre",
-    frameHintDesktop: "Déplace et agrandis le cadre avec les curseurs ci-dessous.",
-    frameHintTouch: "Glisse le cadre avec ton doigt pour le déplacer. Pince avec deux doigts pour l’agrandir ou le réduire.",
-    frameSize: "Taille du cadre",
-    frameX: "Cadre · horizontale",
-    frameY: "Cadre · verticale",
-    frameReset: "Recentrer le cadre",
+    gestureHintTouch: "💡 Astuce : Glisse ta photo/vidéo avec un doigt pour la placer et pince avec deux doigts pour zoomer.",
+    gestureHintDesktop: "Glisse aussi ta photo/vidéo à la souris dans l’aperçu.",
+    resetMedia: "Recentrer",
     mediaTitle: "Ta photo / ta vidéo",
     recording: "Enregistrement de la vidéo…",
-    audioTitle: "Ajouter un audio",
-    audioHint: "Musique, voix ou son de ton téléphone : il remplacera le son d’origine de la vidéo.",
-    audioAdd: "Choisir un audio",
+    audioTitle: "Ajouter une musique / un audio",
+    audioHint: "Choisis un fichier depuis ton téléphone : pour une vidéo, il se mixe avec le son d’origine ; pour une photo, il crée une vidéo.",
+    audioAdd: "Choisir un fichier audio",
     audioReplace: "Remplacer",
     audioRemove: "Retirer",
     audioActive: "Audio ajouté",
-    audioOriginal: "Son d’origine de la vidéo",
+    audioOriginal: "Aucun audio ajouté",
     audioError: "Ce fichier audio n’est pas pris en charge. Essaie un MP3, M4A, WAV ou AAC.",
+    audioDecodeError: "Impossible de lire ce fichier audio. Essaie un MP3, M4A ou WAV.",
+    photoMusicNote: "Avec une musique ajoutée, votre photo sera exportée en vidéo MP4 (15s max).",
+    videoVolume: "Volume de la vidéo originale",
+    musicVolume: "Volume de la musique ajoutée",
+    mute: "Muet",
+    unmute: "Rétablir",
+    overlayPreparing: "Préparation de votre visuel...",
+    overlayEncoding: "Encodage vidéo & mixage audio en cours (ne fermez pas la page)...",
+    overlaySaving: "Sauvegarde dans votre espace cloud...",
+    overlayReady: "C'est prêt ! Lancement du téléchargement...",
   },
   EN: {
     back: "← Back to frames",
@@ -167,31 +174,35 @@ const copy = {
     fileError: "This file is not an image or a video. Choose another file.",
     imageTooLarge: "This image exceeds 100 MB. Choose a lighter image.",
     mediaDecodeError: "Your browser cannot read this format. Try an MP4 or MOV video.",
-    frameTitle: "The frame",
-    frameHintDesktop: "Move and enlarge the frame with the sliders below.",
-    frameHintTouch: "Drag the frame with your finger to move it. Pinch with two fingers to enlarge or reduce it.",
-    frameSize: "Frame size",
-    frameX: "Frame · horizontal",
-    frameY: "Frame · vertical",
-    frameReset: "Recenter frame",
+    gestureHintTouch: "💡 Tip: Drag your photo/video with one finger to place it and pinch with two fingers to zoom.",
+    gestureHintDesktop: "You can also drag your photo/video with the mouse in the preview.",
+    resetMedia: "Recenter",
     mediaTitle: "Your photo / video",
     recording: "Recording the video…",
-    audioTitle: "Add an audio track",
-    audioHint: "Music, voice or sound from your phone: it will replace the video’s original sound.",
-    audioAdd: "Choose audio",
+    audioTitle: "Add music / audio",
+    audioHint: "Choose a file from your phone: for a video it mixes with the original sound; for a photo it creates a video.",
+    audioAdd: "Choose an audio file",
     audioReplace: "Replace",
     audioRemove: "Remove",
     audioActive: "Audio added",
-    audioOriginal: "Original video sound",
+    audioOriginal: "No audio added",
     audioError: "This audio file is not supported. Try MP3, M4A, WAV or AAC.",
+    audioDecodeError: "Unable to read this audio file. Try MP3, M4A or WAV.",
+    photoMusicNote: "With added music, your photo will be exported as an MP4 video (15s max).",
+    videoVolume: "Original video volume",
+    musicVolume: "Added music volume",
+    mute: "Mute",
+    unmute: "Restore",
+    overlayPreparing: "Preparing your visual...",
+    overlayEncoding: "Video encoding & audio mixing in progress (do not close the page)...",
+    overlaySaving: "Saving to your cloud space...",
+    overlayReady: "It's ready! Starting the download...",
   },
 } as const;
 
 const MAX_IMAGE_BYTES = 100 * 1024 * 1024;
 const MAX_OUTPUT_BYTES = 100 * 1024 * 1024;
-const FRAME_MIN = 40;
-const FRAME_MAX = 220;
-const FRAME_POSITION_LIMIT = 600;
+const PHOTO_MUSIC_MAX_SECONDS = 15;
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|mkv|avi|3gp|3g2|mts|m2ts|ts|flv|ogv|wmv|asf|hevc)$/i;
 const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i;
 const AUDIO_EXTENSIONS = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|wma|aiff?|3gp)$/i;
@@ -229,6 +240,46 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Encode un AudioBuffer (déjà décodé par le navigateur) en WAV PCM 16 bits
+ *  limité à `maxSeconds`, pour le mixer avec une photo via FFmpeg. */
+function encodeWav(buffer: AudioBuffer, maxSeconds: number): Blob {
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const sampleRate = buffer.sampleRate;
+  const frameCount = Math.min(buffer.length, Math.ceil(maxSeconds * sampleRate));
+  const bytesPerSample = 2;
+  const blockAlign = channels * bytesPerSample;
+  const dataSize = frameCount * blockAlign;
+  const out = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(out);
+  const writeString = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeString(36, "data");
+  view.setUint32(40, dataSize, true);
+  const channelData: Float32Array[] = [];
+  for (let c = 0; c < channels; c += 1) channelData.push(buffer.getChannelData(c));
+  let offset = 44;
+  for (let i = 0; i < frameCount; i += 1) {
+    for (let c = 0; c < channels; c += 1) {
+      const sample = Math.max(-1, Math.min(1, channelData[c][i] ?? 0));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([out], { type: "audio/wav" });
+}
+
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
@@ -253,11 +304,11 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [zoom, setZoom] = useState(100);
   const [positionX, setPositionX] = useState(0);
   const [positionY, setPositionY] = useState(0);
-  const [frameScale, setFrameScale] = useState(100);
-  const [frameX, setFrameX] = useState(0);
-  const [frameY, setFrameY] = useState(0);
   const [extraAudio, setExtraAudio] = useState<ExtraAudio | null>(null);
-  const [isTouchUi, setIsTouchUi] = useState(false);
+  const [videoVolume, setVideoVolume] = useState(100);
+  const [musicVolume, setMusicVolume] = useState(100);
+  const lastVideoVolumeRef = useRef(100);
+  const [isMobileUi, setIsMobileUi] = useState(false);
   const extraAudioElementRef = useRef<HTMLAudioElement | null>(null);
   const audioGraphRef = useRef<AudioGraph | null>(null);
   const gestureRef = useRef<PreviewGesture | null>(null);
@@ -272,6 +323,7 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [consentGiven, setConsentGiven] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const pinInputRef = useRef<HTMLInputElement>(null);
   const t = copy[language];
@@ -313,11 +365,16 @@ export default function MediaEditor({ template }: { template: Template }) {
   }, [template.overlayUrl]);
 
   useEffect(() => {
-    const query = window.matchMedia("(pointer: coarse)");
-    const update = () => setIsTouchUi(query.matches || navigator.maxTouchPoints > 0);
+    const coarse = window.matchMedia("(pointer: coarse)");
+    const narrow = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileUi(coarse.matches || narrow.matches);
     update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
+    coarse.addEventListener?.("change", update);
+    narrow.addEventListener?.("change", update);
+    return () => {
+      coarse.removeEventListener?.("change", update);
+      narrow.removeEventListener?.("change", update);
+    };
   }, []);
 
   useEffect(() => {
@@ -412,17 +469,9 @@ export default function MediaEditor({ template }: { template: Template }) {
       drawWidth,
       drawHeight,
     );
-    // Le cadre peut être déplacé et agrandi indépendamment de la photo.
-    const frameWidth = canvas.width * (frameScale / 100);
-    const frameHeight = canvas.height * (frameScale / 100);
-    context.drawImage(
-      frameRef.current,
-      (canvas.width - frameWidth) / 2 + frameX,
-      (canvas.height - frameHeight) / 2 + frameY,
-      frameWidth,
-      frameHeight,
-    );
-  }, [positionX, positionY, zoom, frameScale, frameX, frameY]);
+    // Le cadre décoratif est verrouillé en plein format au-dessus du média.
+    context.drawImage(frameRef.current, 0, 0, canvas.width, canvas.height);
+  }, [positionX, positionY, zoom]);
 
   drawPreviewRef.current = drawPreview;
 
@@ -434,10 +483,10 @@ export default function MediaEditor({ template }: { template: Template }) {
     if (media?.url) URL.revokeObjectURL(media.url);
   }, [media]);
 
-  function resetFrame() {
-    setFrameScale(100);
-    setFrameX(0);
-    setFrameY(0);
+  function resetMedia() {
+    setZoom(100);
+    setPositionX(0);
+    setPositionY(0);
   }
 
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
@@ -468,7 +517,9 @@ export default function MediaEditor({ template }: { template: Template }) {
     setZoom(100);
     setPositionX(0);
     setPositionY(0);
-    resetFrame();
+    setVideoVolume(100);
+    setMusicVolume(100);
+    lastVideoVolumeRef.current = 100;
   }
 
   function chooseAudio(event: ChangeEvent<HTMLInputElement>) {
@@ -480,6 +531,7 @@ export default function MediaEditor({ template }: { template: Template }) {
       event.target.value = "";
       return;
     }
+    setMusicVolume(100);
     setExtraAudio({ file, url: URL.createObjectURL(file), name: file.name });
     event.target.value = "";
   }
@@ -488,6 +540,15 @@ export default function MediaEditor({ template }: { template: Template }) {
     setExtraAudio(null);
     const input = document.getElementById("audioInput") as HTMLInputElement | null;
     if (input) input.value = "";
+  }
+
+  function toggleMuteVideo() {
+    if (videoVolume > 0) {
+      lastVideoVolumeRef.current = videoVolume;
+      setVideoVolume(0);
+    } else {
+      setVideoVolume(lastVideoVolumeRef.current || 100);
+    }
   }
 
   function onPreviewPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -500,10 +561,10 @@ export default function MediaEditor({ template }: { template: Template }) {
         pointers,
         startX: event.clientX,
         startY: event.clientY,
-        startFrameX: frameX,
-        startFrameY: frameY,
+        startPosX: positionX,
+        startPosY: positionY,
         startDist: 0,
-        startScale: frameScale,
+        startZoom: zoom,
       };
     } else if (pointers.size === 2) {
       const [first, second] = [...pointers.values()];
@@ -511,10 +572,10 @@ export default function MediaEditor({ template }: { template: Template }) {
         pointers,
         startX: event.clientX,
         startY: event.clientY,
-        startFrameX: frameX,
-        startFrameY: frameY,
+        startPosX: positionX,
+        startPosY: positionY,
         startDist: Math.hypot(first.x - second.x, first.y - second.y) || 1,
-        startScale: frameScale,
+        startZoom: zoom,
       };
     }
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* ignore */ }
@@ -528,14 +589,14 @@ export default function MediaEditor({ template }: { template: Template }) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     if (gesture.pointers.size === 1) {
-      // Conversion des pixels écran en pixels du canvas (720 × 1280).
+      // Déplacer le média (photo ou vidéo) : pixels écran → pixels du canvas 720 × 1280.
       const ratio = canvas.width / rect.width;
-      setFrameX(clamp(Math.round(gesture.startFrameX + (event.clientX - gesture.startX) * ratio), -FRAME_POSITION_LIMIT, FRAME_POSITION_LIMIT));
-      setFrameY(clamp(Math.round(gesture.startFrameY + (event.clientY - gesture.startY) * ratio), -FRAME_POSITION_LIMIT, FRAME_POSITION_LIMIT));
+      setPositionX(clamp(Math.round(gesture.startPosX + (event.clientX - gesture.startX) * ratio), -500, 500));
+      setPositionY(clamp(Math.round(gesture.startPosY + (event.clientY - gesture.startY) * ratio), -500, 500));
     } else if (gesture.pointers.size >= 2) {
       const [first, second] = [...gesture.pointers.values()];
       const distance = Math.hypot(first.x - second.x, first.y - second.y);
-      setFrameScale(clamp(Math.round((gesture.startScale * distance) / gesture.startDist), FRAME_MIN, FRAME_MAX));
+      setZoom(clamp(Math.round((gesture.startZoom * distance) / gesture.startDist), 10, 300));
     }
   }
 
@@ -549,8 +610,9 @@ export default function MediaEditor({ template }: { template: Template }) {
       const remaining = [...gesture.pointers.values()][0];
       gesture.startX = remaining.x;
       gesture.startY = remaining.y;
-      gesture.startFrameX = frameX;
-      gesture.startFrameY = frameY;
+      gesture.startPosX = positionX;
+      gesture.startPosY = positionY;
+      gesture.startZoom = zoom;
       gesture.startDist = 0;
     }
   }
@@ -584,14 +646,11 @@ export default function MediaEditor({ template }: { template: Template }) {
         graph.audioElement = audioEl;
       }
     }
-    // La source vidéo reste toujours connectée (gain à 0 si un audio la remplace) :
-    // la déconnecter complètement figeait la lecture de la vidéo dans Chromium.
-    graph.videoGain.gain.value = audioEl ? 0 : 1;
-    graph.audioGain.gain.value = audioEl ? 1 : 0;
+    // Les gains (volumes) sont appliqués au moment de l'enregistrement par renderVideo.
     return graph;
   }
 
-  async function renderVideo(): Promise<Blob> {
+  async function renderVideo(onPercent?: (percent: number) => void): Promise<Blob> {
     const video = mediaElementRef.current;
     const canvas = canvasRef.current;
     if (!(video instanceof HTMLVideoElement) || !canvas) throw new Error(t.mediaError);
@@ -611,7 +670,13 @@ export default function MediaEditor({ template }: { template: Template }) {
     const audioEl = extraAudio ? extraAudioElementRef.current : null;
     let graph: AudioGraph | null = null;
     try {
-      graph = ensureAudioGraph(video, audioEl);
+      const nextGraph = ensureAudioGraph(video, audioEl);
+      graph = nextGraph;
+      if (nextGraph) {
+        // Mixeur : volume du son d'origine et volume de la musique ajoutée (0–100 %).
+        nextGraph.videoGain.gain.value = clamp(videoVolume, 0, 100) / 100;
+        nextGraph.audioGain.gain.value = audioEl ? clamp(musicVolume, 0, 100) / 100 : 0;
+      }
     } catch {
       graph = null;
     }
@@ -684,7 +749,6 @@ export default function MediaEditor({ template }: { template: Template }) {
 
       (async () => {
         try {
-          setStatus(`${t.recording} 0 %`);
           // À appeler dans le geste utilisateur (clic sur Générer) pour débloquer l'audio.
           if (graph) void graph.ctx.resume();
           video.pause();
@@ -704,7 +768,7 @@ export default function MediaEditor({ template }: { template: Template }) {
           timer = window.setInterval(() => {
             if (total > 0) {
               const percent = Math.min(99, Math.max(0, Math.round((video.currentTime / total) * 100)));
-              setStatus(`${t.recording} ${percent} %`);
+              onPercent?.(percent);
             }
           }, 250);
         } catch (caught) {
@@ -757,6 +821,67 @@ export default function MediaEditor({ template }: { template: Template }) {
     }
   }
 
+  /** Photo + musique → vidéo MP4 540×960 (H.264 + AAC), 15 s maximum. */
+  async function renderPhotoMusicVideo(onProgress?: (percent: number) => void): Promise<Blob> {
+    const audio = extraAudio;
+    const canvas = canvasRef.current;
+    if (!audio || !canvas) throw new Error(t.audioError);
+    const Ctor = window.AudioContext ??
+      (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    let decoded: AudioBuffer;
+    const decoder = new Ctor();
+    try {
+      decoded = await decoder.decodeAudioData(await audio.file.arrayBuffer());
+    } catch {
+      throw new Error(t.audioDecodeError);
+    } finally {
+      try { void decoder.close(); } catch { /* ignore */ }
+    }
+    if (!decoded || !Number.isFinite(decoded.duration) || decoded.duration <= 0.1) {
+      throw new Error(t.audioDecodeError);
+    }
+    const duration = Math.min(PHOTO_MUSIC_MAX_SECONDS, decoded.duration);
+    const wav = encodeWav(decoded, duration);
+    const jpeg = await canvasBlob(canvas);
+    const ffmpeg = await getFfmpeg();
+    const imageName = `photo-${Date.now()}.jpg`;
+    const audioName = `music-${Date.now()}.wav`;
+    const outputName = `photo-video-${Date.now()}.mp4`;
+    ffmpegProgressHandler = (progress) => {
+      if (Number.isFinite(progress)) onProgress?.(Math.min(99, Math.max(0, Math.round(progress * 100))));
+    };
+    try {
+      await ffmpeg.writeFile(imageName, new Uint8Array(await jpeg.arrayBuffer()));
+      await ffmpeg.writeFile(audioName, new Uint8Array(await wav.arrayBuffer()));
+      const volume = clamp(musicVolume, 0, 100) / 100;
+      const exitCode = await ffmpeg.exec([
+        "-loop", "1", "-framerate", "30", "-i", imageName,
+        "-i", audioName,
+        "-t", String(duration),
+        "-vf", "scale=540:960",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-r", "30",
+        "-af", `volume=${volume.toFixed(2)}`,
+        "-c:a", "aac", "-b:a", "128k",
+        "-movflags", "+faststart",
+        outputName,
+      ]);
+      if (exitCode !== 0) throw new Error(language === "FR" ? "La création de la vidéo a échoué." : "Video creation failed.");
+      const output = await ffmpeg.readFile(outputName);
+      if (typeof output === "string") throw new Error(t.uploadError);
+      const bytes = Uint8Array.from(output);
+      return new Blob([bytes.buffer as ArrayBuffer], { type: "video/mp4" });
+    } catch (error) {
+      try { await ffmpeg.terminate(); } catch { /* ignore */ }
+      ffmpegPromise = null;
+      throw error;
+    } finally {
+      ffmpegProgressHandler = null;
+      try { await ffmpeg.deleteFile(imageName); } catch { /* ignore */ }
+      try { await ffmpeg.deleteFile(audioName); } catch { /* ignore */ }
+      try { await ffmpeg.deleteFile(outputName); } catch { /* ignore */ }
+    }
+  }
+
   async function generateAndSave() {
     if (!media) {
       setError(t.needFile);
@@ -765,21 +890,43 @@ export default function MediaEditor({ template }: { template: Template }) {
 
     setBusy(true);
     setError("");
-    setStatus(t.preparing);
+    setProgress(2);
+    setStatus(t.overlayPreparing);
+    const setStage = (percent: number, message?: string) => {
+      if (message) setStatus(message);
+      setProgress((current) => Math.max(current ?? 0, Math.min(100, Math.round(percent))));
+    };
+
+    setStage(2, t.overlayPreparing);
+    // Laisse l'overlay s'afficher au moins un instant avec le message de préparation.
+    await new Promise((resolve) => setTimeout(resolve, 380));
+
     try {
-      let blob = media.type === "image" ? await canvasBlob(canvasRef.current!) : await renderVideo();
-      if (media.type === "video" && !blob.type.startsWith("video/mp4")) {
-        blob = await convertToMp4(blob, (progress) => {
-          const percent = Math.min(100, Math.max(0, Math.round(progress * 100)));
-          setStatus(`${t.transcode} ${percent} %`);
-        });
+      let blob: Blob;
+      if (media.type === "image") {
+        if (extraAudio) {
+          setStage(4, t.overlayEncoding);
+          blob = await renderPhotoMusicVideo((percent) => setStage(4 + Math.round(percent * 0.85)));
+        } else {
+          setStage(20);
+          blob = await canvasBlob(canvasRef.current!);
+          setStage(35);
+        }
+      } else {
+        setStage(4, t.overlayEncoding);
+        blob = await renderVideo((percent) => setStage(4 + Math.round(percent * 0.52)));
+        if (!blob.type.startsWith("video/mp4")) {
+          setStage(56, t.overlayEncoding);
+          blob = await convertToMp4(blob, (progress) => {
+            const percent = Math.min(100, Math.max(0, progress * 100));
+            setStage(56 + Math.round(percent * 0.32));
+          });
+        }
       }
       if (blob.size > MAX_OUTPUT_BYTES) throw new Error(language === "FR" ? "Le fichier dépasse la limite de 100 Mo." : "The file exceeds the 100 MB limit.");
-      const contentType = media.type === "image"
-        ? "image/jpeg"
-        : blob.type.startsWith("video/mp4") ? "video/mp4" : "video/webm";
+      const contentType = blob.type.startsWith("image/") ? "image/jpeg" : "video/mp4";
 
-      setStatus(t.uploading);
+      setStage(90, t.overlaySaving);
       const signatureResponse = await fetch("/api/cloudinary/sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -820,6 +967,7 @@ export default function MediaEditor({ template }: { template: Template }) {
         timestamp: prepared.timestamp,
       });
 
+      setStage(96);
       const finalizeResponse = await fetch("/api/creations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -827,14 +975,18 @@ export default function MediaEditor({ template }: { template: Template }) {
       });
       const result = await readJsonResponse<{ creationId?: string; error?: string }>(finalizeResponse);
       if (!finalizeResponse.ok || !result.creationId) throw new Error(result.error ?? t.uploadError);
+      setStage(100, t.overlayReady);
       trackEvent("creation_generated", {
-        media_type: media.type === "video" ? "VIDEO" : "IMAGE",
+        media_type: contentType === "video/mp4" ? "VIDEO" : "IMAGE",
         template_title: template.title,
       });
+      // Laisse le temps de lire « C'est prêt ! » avant d'ouvrir la création.
+      await new Promise((resolve) => setTimeout(resolve, 650));
       router.push(`/creation/${result.creationId}`);
     } catch (caught) {
       setError(getErrorMessage(caught, t.uploadError));
       setStatus("");
+      setProgress(null);
     } finally {
       setBusy(false);
     }
@@ -1008,7 +1160,7 @@ export default function MediaEditor({ template }: { template: Template }) {
             </label>
             <p className="editor-status" aria-live="polite">{status}</p>
             {setupWarning && <p className="template-load-error" role="status">{setupWarning}</p>}
-            {media?.type === "video" && (
+            {media && (
               <div className="editor-audio">
                 <div className="editor-audio-head">
                   <div>
@@ -1039,11 +1191,49 @@ export default function MediaEditor({ template }: { template: Template }) {
                   accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.amr,.3gp"
                   onChange={chooseAudio}
                 />
+                {media.type === "image" && (
+                  <p className="editor-audio-note">{t.photoMusicNote}</p>
+                )}
+                {media.type === "video" && (
+                  <div className="editor-range editor-mixer">
+                    <div className="volume-label-row">
+                      <label htmlFor="videoVolumeRange">{t.videoVolume}: {videoVolume}%</label>
+                      <button className="volume-mute" type="button" onClick={toggleMuteVideo}>
+                        {videoVolume === 0 ? t.unmute : t.mute}
+                      </button>
+                    </div>
+                    <input
+                      id="videoVolumeRange"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={videoVolume}
+                      onChange={(event) => {
+                        const value = Number(event.target.value);
+                        setVideoVolume(value);
+                        lastVideoVolumeRef.current = value;
+                      }}
+                    />
+                  </div>
+                )}
+                {extraAudio && (
+                  <div className="editor-range">
+                    <label htmlFor="musicVolumeRange">{t.musicVolume}: {musicVolume}%</label>
+                    <input
+                      id="musicVolumeRange"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={musicVolume}
+                      onChange={(event) => setMusicVolume(Number(event.target.value))}
+                    />
+                  </div>
+                )}
               </div>
             )}
-            {isTouchUi && media && <p className="editor-gesture-hint">👆 {t.frameHintTouch}</p>}
+            {isMobileUi && media && <p className="editor-gesture-hint">{t.gestureHintTouch}</p>}
             <div
-              className="editor-preview"
+              className={`editor-preview ${isMobileUi ? "is-touch" : "is-desktop"}`}
               style={{ display: media ? "block" : "none" }}
               onPointerDown={onPreviewPointerDown}
               onPointerMove={onPreviewPointerMove}
@@ -1051,25 +1241,25 @@ export default function MediaEditor({ template }: { template: Template }) {
               onPointerCancel={onPreviewPointerEnd}
             >
               <canvas ref={canvasRef} width={720} height={1280} />
-            </div>
-            <div className="editor-controls" style={{ display: media ? "block" : "none" }}>
-              <div className="controls-heading">
-                <h3>{t.frameTitle}</h3>
-                <span>{isTouchUi ? (language === "FR" ? "GLISSER / PINCER" : "DRAG / PINCH") : (language === "FR" ? "CURSEURS" : "SLIDERS")}</span>
+              <div className="editor-watermark" aria-hidden="true">
+                {Array.from({ length: 8 }).map((_, index) => (
+                  <span key={index}>APERÇU • DECOR.JKMCONCEPTION.COM&nbsp;&nbsp;•&nbsp;&nbsp;APERÇU • DECOR.JKMCONCEPTION.COM</span>
+                ))}
               </div>
-              {!isTouchUi && <p className="frame-hint">{t.frameHintDesktop}</p>}
-              <div className="editor-range"><label htmlFor="frameScaleRange">{t.frameSize}: {frameScale}%</label><input id="frameScaleRange" type="range" min={FRAME_MIN} max={FRAME_MAX} value={frameScale} onChange={(event) => setFrameScale(Number(event.target.value))} /></div>
-              <div className="editor-range"><label htmlFor="frameXRange">{t.frameX}: {frameX}</label><input id="frameXRange" type="range" min={-FRAME_POSITION_LIMIT} max={FRAME_POSITION_LIMIT} value={frameX} onChange={(event) => setFrameX(Number(event.target.value))} /></div>
-              <div className="editor-range"><label htmlFor="frameYRange">{t.frameY}: {frameY}</label><input id="frameYRange" type="range" min={-FRAME_POSITION_LIMIT} max={FRAME_POSITION_LIMIT} value={frameY} onChange={(event) => setFrameY(Number(event.target.value))} /></div>
-              <button className="text-link frame-reset" type="button" onClick={resetFrame}>{t.frameReset} ↺</button>
-              <div className="controls-heading editor-media-heading">
-                <h3>{t.mediaTitle}</h3>
-                <span>{language === "FR" ? "CURSEURS" : "SLIDERS"}</span>
-              </div>
-              <div className="editor-range"><label htmlFor="zoomRange">{t.zoom}: {zoom}%</label><input id="zoomRange" type="range" min="10" max="300" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></div>
-              <div className="editor-range"><label htmlFor="posXRange">{t.x}: {positionX}</label><input id="posXRange" type="range" min="-500" max="500" value={positionX} onChange={(event) => setPositionX(Number(event.target.value))} /></div>
-              <div className="editor-range"><label htmlFor="posYRange">{t.y}: {positionY}</label><input id="posYRange" type="range" min="-500" max="500" value={positionY} onChange={(event) => setPositionY(Number(event.target.value))} /></div>
             </div>
+            {!isMobileUi && media && (
+              <div className="editor-controls">
+                <div className="controls-heading">
+                  <h3>{t.mediaTitle}</h3>
+                  <span>{language === "FR" ? "CURSEURS" : "SLIDERS"}</span>
+                </div>
+                <p className="frame-hint">{t.gestureHintDesktop}</p>
+                <div className="editor-range"><label htmlFor="zoomRange">{t.zoom}: {zoom}%</label><input id="zoomRange" type="range" min="10" max="300" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></div>
+                <div className="editor-range"><label htmlFor="posXRange">{t.x}: {positionX}</label><input id="posXRange" type="range" min="-500" max="500" value={positionX} onChange={(event) => setPositionX(Number(event.target.value))} /></div>
+                <div className="editor-range"><label htmlFor="posYRange">{t.y}: {positionY}</label><input id="posYRange" type="range" min="-500" max="500" value={positionY} onChange={(event) => setPositionY(Number(event.target.value))} /></div>
+                <button className="text-link frame-reset" type="button" onClick={resetMedia}>{t.resetMedia} ↺</button>
+              </div>
+            )}
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="editor-export" style={{ display: "flex" }} disabled={busy || !media || Boolean(setupWarning)} onClick={() => void requestGeneration()} type="button">
               {busy ? t.saving : t.generate} <span>↗</span>
@@ -1161,6 +1351,7 @@ export default function MediaEditor({ template }: { template: Template }) {
           </section>
         </div>
       )}
+      {progress !== null && <GenerationOverlay percent={progress} message={status} />}
       <EditorialCallToAction />
       <EditorialFooter />
     </main>

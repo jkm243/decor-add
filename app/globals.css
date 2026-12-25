@@ -1603,3 +1603,91 @@ body { font-size: 15px; }
 .footer-install-btn { padding: 0; border: 0; background: none; color: var(--cream-dim); font: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .footer-install-btn:hover { color: var(--cream); }
 .footer-install-help { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 40; width: 270px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: #2a0709; color: var(--cream); font-size: 10px; font-weight: 600; line-height: 1.55; letter-spacing: .01em; text-transform: none; box-shadow: 0 20px 44px rgba(0,0,0,.45); }
+
+/* ---------- Filigrane d'aperçu (jamais exporté) ---------- */
+.editor-preview { position: relative; }
+.editor-watermark {
+  position: absolute;
+  inset: -30%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 4px;
+  pointer-events: none;
+  transform: rotate(-24deg);
+  overflow: hidden;
+  opacity: .42;
+  mix-blend-mode: overlay;
+}
+.editor-watermark span {
+  display: block;
+  white-space: nowrap;
+  font-family: var(--font-manrope, "Manrope", sans-serif);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  line-height: 1.7;
+  color: rgba(244, 226, 150, .78);
+  text-shadow: 0 0 2px rgba(20, 2, 4, .35);
+}
+
+/* ---------- Mixeur audio (éditeur photo & vidéo) ---------- */
+.editor-audio-note { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--cream); font-size: 9.5px; font-weight: 700; line-height: 1.55; }
+.editor-mixer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.volume-label-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.volume-label-row label { margin: 0; }
+.volume-mute { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--cream); font-family: inherit; font-size: 8.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.4; cursor: pointer; }
+.volume-mute:hover { background: var(--cream); color: var(--page); }
+
+/* ---------- Overlay de génération plein écran ---------- */
+.generation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(66, 12, 14, .92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.generation-overlay-card { width: min(520px, 100%); text-align: center; color: #f4e296; }
+.generation-brand { font-family: var(--font-saira, "Saira", sans-serif); font-weight: 800; font-size: 14px; letter-spacing: .14em; color: #f4e296; }
+.generation-spinner { width: 56px; height: 56px; margin: 26px auto 0; border: 5px solid rgba(244, 226, 150, .22); border-top-color: #f4e296; border-radius: 50%; animation: generation-spin 1s linear infinite; }
+@keyframes generation-spin { to { transform: rotate(360deg); } }
+.generation-percent { margin: 18px 0 16px; font-family: var(--font-saira, "Saira", sans-serif); font-weight: 800; font-size: clamp(68px, 16vw, 112px); line-height: 1; letter-spacing: -.02em; color: #f4e296; font-variant-numeric: tabular-nums; }
+.generation-bar { height: 12px; border-radius: 999px; background: rgba(244, 226, 150, .18); overflow: hidden; }
+.generation-bar span { display: block; height: 100%; border-radius: inherit; background: #f4e296; transition: width .25s ease; }
+.generation-message { margin: 24px auto 0; max-width: 440px; min-height: 2.6em; color: #f7f1e5; font-family: var(--font-manrope, "Manrope", sans-serif); font-size: 15px; font-weight: 700; line-height: 1.55; }
+.generation-warning { margin-top: 12px; color: rgba(247, 241, 229, .55); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+
+/* ---------- Masquage instantané anti-capture (perte de focus / raccourcis) ---------- */
+html.privacy-masked .editor-preview,
+html.privacy-masked .editor-preview canvas,
+html.privacy-masked .editor-watermark,
+html.privacy-masked [data-photo-protect],
+html.privacy-masked .creation-preview {
+  filter: blur(24px) !important;
+  opacity: 0 !important;
+  transition: opacity .08s linear, filter .08s linear;
+}
+
+/* ---------- Couche transparente au-dessus des photos (mur, archives, mes créations) ---------- */
+.public-feed-card, .archive-open, .my-creation-media { position: relative; }
+.public-feed-card::after, .archive-open::after, .my-creation-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: transparent;
+}
+.archive-lightbox-body figure[data-photo-protect]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+[data-photo-protect], [data-photo-protect] * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

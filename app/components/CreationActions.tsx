@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/app/components/LanguageProvider";
+import GenerationOverlay from "@/app/components/GenerationOverlay";
 import { trackEvent } from "@/app/lib/analytics";
 
 type Props = {
@@ -14,6 +15,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
   const { language } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [downloadOverlay, setDownloadOverlay] = useState<{ percent: number; message: string } | null>(null);
   const filename = `mes-voeux.${mediaType === "IMAGE" ? "jpg" : "mp4"}`;
   const publicLink = typeof window === "undefined" ? "" : `${window.location.origin}/api/creations/${creationId}/media`;
 
@@ -27,6 +29,10 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
   async function saveToDevice() {
     setError("");
     setBusy(true);
+    setDownloadOverlay({
+      percent: 30,
+      message: language === "FR" ? "Préparation de votre visuel..." : "Preparing your visual...",
+    });
     try {
       const url = await fetchUrl(`/api/creations/${creationId}/download-url`);
       const link = document.createElement("a");
@@ -34,10 +40,16 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
       link.download = filename;
       link.click();
       trackEvent("creation_downloaded", { media_type: mediaType });
+      setDownloadOverlay({
+        percent: 100,
+        message: language === "FR" ? "C'est prêt ! Lancement du téléchargement..." : "It's ready! Starting the download...",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 650));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : language === "FR" ? "Téléchargement impossible." : "Download failed.");
     } finally {
       setBusy(false);
+      setDownloadOverlay(null);
     }
   }
 
@@ -113,6 +125,7 @@ export default function CreationActions({ creationId, title, mediaType }: Props)
         <button type="button" onClick={() => void fallbackShare("copy")}>{language === "FR" ? "Copier le lien" : "Copy link"}</button>
       </div>
       {error && <p className="form-error" role="status">{error}</p>}
+      {downloadOverlay && <GenerationOverlay percent={downloadOverlay.percent} message={downloadOverlay.message} />}
     </div>
   );
 }
