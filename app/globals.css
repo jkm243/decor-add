@@ -1691,3 +1691,94 @@ html.privacy-masked .creation-preview {
   pointer-events: none;
 }
 [data-photo-protect], [data-photo-protect] * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ---------- Chargement du média choisi (avant l'aperçu) ---------- */
+.media-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  text-align: center;
+  background: rgba(28, 5, 8, .88);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  color: var(--cream);
+}
+.media-loading-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(244, 226, 150, .25);
+  border-top-color: var(--cream);
+  border-radius: 50%;
+  animation: media-loading-spin .9s linear infinite;
+}
+@keyframes media-loading-spin { to { transform: rotate(360deg); } }
+.media-loading-title {
+  margin: 0;
+  color: var(--cream);
+  font-family: var(--font-saira, "Saira", sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1.3;
+}
+.media-loading-hint {
+  max-width: 250px;
+  margin: 0;
+  color: rgba(247, 241, 229, .8);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.media-loading-bar {
+  width: min(220px, 82%);
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(244, 226, 150, .18);
+  overflow: hidden;
+}
+.media-loading-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cream);
+  transition: width .25s ease;
+}
+.media-loading-file {
+  max-width: 100%;
+  margin: 0;
+  color: rgba(247, 241, 229, .55);
+  font-size: 8.5px;
+  word-break: break-all;
+  line-height: 1.4;
+}
+.media-load-error .media-error-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--cream);
+  border-radius: 50%;
+  color: var(--cream);
+  font-family: var(--font-saira, "Saira", sans-serif);
+  font-size: 16px;
+  font-weight: 800;
+}
+.media-load-error .media-loading-hint { color: var(--cream); font-weight: 700; }
+.editor-media-ready {
+  margin: 0 auto 15px;
+  padding: 7px 12px;
+  border: 1px solid rgba(244, 226, 150, .32);
+  border-radius: 8px;
+  background: rgba(244, 226, 150, .1);
+  color: var(--cream);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}

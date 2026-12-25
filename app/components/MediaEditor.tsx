@@ -101,6 +101,14 @@ const copy = {
     fileError: "Ce fichier n’est pas une image ou une vidéo. Choisis un autre fichier.",
     imageTooLarge: "Cette image dépasse 100 Mo. Choisis une image plus légère.",
     mediaDecodeError: "Ton navigateur ne peut pas lire ce format. Essaie une vidéo MP4 ou MOV.",
+    mediaLoadingVideo: "Chargement de la vidéo…",
+    mediaLoadingImage: "Chargement de la photo…",
+    mediaLoadingHint: "Préparation de l’aperçu, merci de patienter quelques instants.",
+    mediaTimeout: "Le chargement prend trop de temps. La vidéo est peut-être trop lourde ou dans un format non pris en charge. Essaie une autre vidéo (MP4 ou MOV).",
+    mediaLoadErrorTitle: "Impossible de charger ce média",
+    mediaLoadAnother: "Choisis un autre fichier ci-dessus pour réessayer.",
+    mediaReadyVideo: "Vidéo chargée ✓ — tu peux la déplacer et la recadrer.",
+    mediaReadyImage: "Photo chargée ✓ — tu peux la déplacer et la recadrer.",
     gestureHintTouch: "💡 Astuce : Glisse ta photo/vidéo avec un doigt pour la placer et pince avec deux doigts pour zoomer.",
     gestureHintDesktop: "Glisse aussi ta photo/vidéo à la souris dans l’aperçu.",
     resetMedia: "Recentrer",
@@ -174,6 +182,14 @@ const copy = {
     fileError: "This file is not an image or a video. Choose another file.",
     imageTooLarge: "This image exceeds 100 MB. Choose a lighter image.",
     mediaDecodeError: "Your browser cannot read this format. Try an MP4 or MOV video.",
+    mediaLoadingVideo: "Loading the video…",
+    mediaLoadingImage: "Loading the photo…",
+    mediaLoadingHint: "Preparing the preview, please wait a moment.",
+    mediaTimeout: "Loading is taking too long. The video may be too large or in an unsupported format. Try another video (MP4 or MOV).",
+    mediaLoadErrorTitle: "Unable to load this media",
+    mediaLoadAnother: "Choose another file above to try again.",
+    mediaReadyVideo: "Video loaded ✓ — you can move and reframe it.",
+    mediaReadyImage: "Photo loaded ✓ — you can move and reframe it.",
     gestureHintTouch: "💡 Tip: Drag your photo/video with one finger to place it and pinch with two fingers to zoom.",
     gestureHintDesktop: "You can also drag your photo/video with the mouse in the preview.",
     resetMedia: "Recenter",
@@ -324,6 +340,9 @@ export default function MediaEditor({ template }: { template: Template }) {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaLoadProgress, setMediaLoadProgress] = useState<number | null>(null);
+  const [mediaLoadError, setMediaLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const pinInputRef = useRef<HTMLInputElement>(null);
   const t = copy[language];
@@ -384,19 +403,54 @@ export default function MediaEditor({ template }: { template: Template }) {
     }
 
     let active = true;
+    let loaded = false;
     let frameId = 0;
     const element = media.type === "video" ? document.createElement("video") : new window.Image();
     mediaElementRef.current = element;
+    // Filet de sécurité : si le navigateur n'émet ni loadeddata ni error (codec
+    // exotique, fichier corrompu…), on affiche un message clair au bout de 30 s.
+    const loadingTimeout = window.setTimeout(() => {
+      if (!active || loaded) return;
+      setMediaLoading(false);
+      setMediaLoadError(t.mediaTimeout);
+    }, 30000);
 
+    const markLoaded = () => {
+      loaded = true;
+      window.clearTimeout(loadingTimeout);
+      if (!active) return;
+      setMediaLoading(false);
+      setMediaLoadProgress(100);
+      setMediaLoadError("");
+    };
+    const markFailed = (message: string) => {
+      loaded = true;
+      window.clearTimeout(loadingTimeout);
+      if (!active) return;
+      setMediaLoading(false);
+      setMediaLoadError(message);
+    };
+
+    let progressListener: (() => void) | null = null;
     if (element instanceof HTMLVideoElement) {
       element.muted = true;
       element.loop = true;
       element.playsInline = true;
       element.preload = "auto";
-      element.onerror = () => {
-        if (active) setError(t.mediaDecodeError);
+      element.onerror = () => markFailed(t.mediaDecodeError);
+      progressListener = () => {
+        if (!active) return;
+        try {
+          const duration = element.duration;
+          if (Number.isFinite(duration) && duration > 0 && element.buffered.length > 0) {
+            const end = element.buffered.end(element.buffered.length - 1);
+            setMediaLoadProgress(Math.min(99, Math.max(0, Math.round((end / duration) * 100))));
+          }
+        } catch { /* ignore */ }
       };
+      element.addEventListener("progress", progressListener);
       element.onloadeddata = () => {
+        markLoaded();
         if (!active) return;
         const drawVideo = () => {
           drawPreviewRef.current();
@@ -408,18 +462,21 @@ export default function MediaEditor({ template }: { template: Template }) {
       };
     } else {
       element.onload = () => {
+        markLoaded();
         if (active) drawPreviewRef.current();
       };
-      element.onerror = () => {
-        if (active) setError(t.mediaError);
-      };
+      element.onerror = () => markFailed(t.mediaError);
     }
     element.src = media.url;
 
     return () => {
       active = false;
+      window.clearTimeout(loadingTimeout);
       cancelAnimationFrame(frameId);
-      if (element instanceof HTMLVideoElement) element.pause();
+      if (element instanceof HTMLVideoElement) {
+        if (progressListener) element.removeEventListener("progress", progressListener);
+        element.pause();
+      }
       element.src = "";
       // Le nouveau média créera un nouvel élément : on repart d'un graphe audio neuf.
       if (audioGraphRef.current) {
@@ -427,7 +484,7 @@ export default function MediaEditor({ template }: { template: Template }) {
         audioGraphRef.current = null;
       }
     };
-  }, [media, t.mediaDecodeError, t.mediaError]);
+  }, [media, t.mediaDecodeError, t.mediaError, t.mediaTimeout]);
 
   useEffect(() => {
     if (!extraAudio) {
@@ -509,6 +566,9 @@ export default function MediaEditor({ template }: { template: Template }) {
     // au format 9:16 puis ré-encodées légèrement pendant le traitement.
     if (media?.url) URL.revokeObjectURL(media.url);
     setExtraAudio(null);
+    setMediaLoading(true);
+    setMediaLoadProgress(null);
+    setMediaLoadError("");
     setMedia({
       file,
       url: URL.createObjectURL(file),
@@ -887,6 +947,10 @@ export default function MediaEditor({ template }: { template: Template }) {
       setError(t.needFile);
       return;
     }
+    if (mediaLoading || mediaLoadError) {
+      setError(mediaLoadError || t.mediaLoadingHint);
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -1080,6 +1144,14 @@ export default function MediaEditor({ template }: { template: Template }) {
       setError(t.needFile);
       return;
     }
+    if (mediaLoading) {
+      setError(t.mediaLoadingHint);
+      return;
+    }
+    if (mediaLoadError) {
+      setError(mediaLoadError);
+      return;
+    }
     if (hasSession) {
       void generateAndSave();
       return;
@@ -1160,7 +1232,7 @@ export default function MediaEditor({ template }: { template: Template }) {
             </label>
             <p className="editor-status" aria-live="polite">{status}</p>
             {setupWarning && <p className="template-load-error" role="status">{setupWarning}</p>}
-            {media && (
+            {media && !mediaLoading && !mediaLoadError && (
               <div className="editor-audio">
                 <div className="editor-audio-head">
                   <div>
@@ -1231,10 +1303,11 @@ export default function MediaEditor({ template }: { template: Template }) {
                 )}
               </div>
             )}
-            {isMobileUi && media && <p className="editor-gesture-hint">{t.gestureHintTouch}</p>}
+            {isMobileUi && media && !mediaLoading && !mediaLoadError && <p className="editor-gesture-hint">{t.gestureHintTouch}</p>}
             <div
-              className={`editor-preview ${isMobileUi ? "is-touch" : "is-desktop"}`}
+              className={`editor-preview ${isMobileUi ? "is-touch" : "is-desktop"}${mediaLoading ? " is-loading" : ""}`}
               style={{ display: media ? "block" : "none" }}
+              aria-busy={mediaLoading || undefined}
               onPointerDown={onPreviewPointerDown}
               onPointerMove={onPreviewPointerMove}
               onPointerUp={onPreviewPointerEnd}
@@ -1246,8 +1319,35 @@ export default function MediaEditor({ template }: { template: Template }) {
                   <span key={index}>APERÇU • DECOR.JKMCONCEPTION.COM&nbsp;&nbsp;•&nbsp;&nbsp;APERÇU • DECOR.JKMCONCEPTION.COM</span>
                 ))}
               </div>
+              {mediaLoading && media && (
+                <div className="media-loading" role="status" aria-live="polite">
+                  <div className="media-loading-spinner" aria-hidden="true" />
+                  <p className="media-loading-title">
+                    {media.type === "video" ? t.mediaLoadingVideo : t.mediaLoadingImage}
+                    {mediaLoadProgress !== null ? ` ${mediaLoadProgress} %` : ""}
+                  </p>
+                  <p className="media-loading-hint">{t.mediaLoadingHint}</p>
+                  <div className="media-loading-bar" aria-hidden="true">
+                    <span style={{ width: `${mediaLoadProgress ?? 8}%` }} />
+                  </div>
+                  <p className="media-loading-file">{media.file.name}</p>
+                </div>
+              )}
+              {mediaLoadError && media && (
+                <div className="media-loading media-load-error" role="alert">
+                  <div className="media-error-icon" aria-hidden="true">!</div>
+                  <p className="media-loading-title">{t.mediaLoadErrorTitle}</p>
+                  <p className="media-loading-hint">{mediaLoadError}</p>
+                  <p className="media-loading-file">{t.mediaLoadAnother}</p>
+                </div>
+              )}
             </div>
-            {!isMobileUi && media && (
+            {media && !mediaLoading && !mediaLoadError && (
+              <p className="editor-media-ready" role="status">
+                {media.type === "video" ? t.mediaReadyVideo : t.mediaReadyImage}
+              </p>
+            )}
+            {!isMobileUi && media && !mediaLoading && !mediaLoadError && (
               <div className="editor-controls">
                 <div className="controls-heading">
                   <h3>{t.mediaTitle}</h3>
@@ -1261,7 +1361,7 @@ export default function MediaEditor({ template }: { template: Template }) {
               </div>
             )}
             {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="editor-export" style={{ display: "flex" }} disabled={busy || !media || Boolean(setupWarning)} onClick={() => void requestGeneration()} type="button">
+            <button className="editor-export" style={{ display: "flex" }} disabled={busy || !media || mediaLoading || Boolean(mediaLoadError) || Boolean(setupWarning)} onClick={() => void requestGeneration()} type="button">
               {busy ? t.saving : t.generate} <span>↗</span>
             </button>
           </section>
